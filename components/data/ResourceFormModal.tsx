@@ -6,18 +6,16 @@ import { Modal } from "@/components/ui/Modal";
 import { useDictionary } from "@/lib/i18n/useDictionary";
 import { nativeTextValue } from "@/lib/auth/native-form";
 
-export type FormValue = string | number | boolean;
+export type FormValue = string | number | boolean | File | null;
 export type FormValues = Record<string, FormValue>;
 
 export interface FormField {
   key: string;
   label: string;
-  type?: "text" | "textarea" | "number" | "checkbox" | "select" | "password" | "email";
+  type?: "text" | "textarea" | "number" | "checkbox" | "select" | "password" | "email" | "file";
   required?: boolean;
   placeholder?: string;
   options?: Array<{ label: string; value: string }>;
-  /** Label of a select's empty choice; filters read "all", a form field may mean "none". */
-  emptyLabel?: string;
   minLength?: number;
   min?: number;
 }
@@ -54,6 +52,7 @@ export function ResourceFormModal({
       if (seed !== undefined) next[field.key] = seed;
       else if (field.type === "checkbox") next[field.key] = false;
       else if (field.type === "number") next[field.key] = "";
+      else if (field.type === "file") next[field.key] = null;
       else next[field.key] = "";
     }
     setValues(next);
@@ -64,13 +63,17 @@ export function ResourceFormModal({
     const formData = new FormData(event.currentTarget);
     const submittedValues = { ...values };
     for (const field of fields) {
-      if (field.type !== "checkbox") {
-        submittedValues[field.key] = nativeTextValue(
-          formData,
-          field.key,
-          String(values[field.key] ?? ""),
-        );
+      if (field.type === "checkbox") continue;
+      if (field.type === "file") {
+        const entry = formData.get(field.key);
+        submittedValues[field.key] = entry instanceof File && entry.size > 0 ? entry : null;
+        continue;
       }
+      submittedValues[field.key] = nativeTextValue(
+        formData,
+        field.key,
+        String(values[field.key] ?? ""),
+      );
     }
     await onSubmit(submittedValues);
   }
@@ -106,7 +109,20 @@ export function ResourceFormModal({
                 {field.label}
                 {field.required ? " *" : ""}
               </span>
-              {field.type === "textarea" ? (
+              {field.type === "file" ? (
+                <input
+                  id={id}
+                  name={field.key}
+                  type="file"
+                  required={field.required}
+                  onChange={(event) =>
+                    setValues((current) => ({
+                      ...current,
+                      [field.key]: event.target.files?.[0] ?? null
+                    }))
+                  }
+                />
+              ) : field.type === "textarea" ? (
                 <textarea
                   id={id}
                   name={field.key}
@@ -124,7 +140,7 @@ export function ResourceFormModal({
                   value={String(values[field.key] ?? "")}
                   onChange={(event) => setValues((current) => ({ ...current, [field.key]: event.target.value }))}
                 >
-                  <option value="">{field.emptyLabel ?? dictionary.all}</option>
+                  <option value="">{dictionary.all}</option>
                   {(field.options ?? []).map((option) => (
                     <option key={option.value} value={option.value}>
                       {option.label}
@@ -169,6 +185,10 @@ export function valuesToPayload(values: FormValues, fields: FormField[]): Record
   const payload: Record<string, unknown> = {};
   for (const field of fields) {
     const raw = values[field.key];
+    if (field.type === "file") {
+      if (raw instanceof File) payload[field.key] = raw;
+      continue;
+    }
     if (field.type === "checkbox") {
       payload[field.key] = Boolean(raw);
       continue;

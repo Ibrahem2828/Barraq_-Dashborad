@@ -23,8 +23,8 @@ export default function EducationPage() {
           const isAdminUser = 
             (Array.isArray(response.data?.roles) && response.data.roles.some((r: AnyRecord) => r.code === "admin")) ||
             response.data?.is_superuser ||
-            !(Array.isArray(response.data?.scopes) ? response.data.scopes : []).some((s: AnyRecord) => (s.type ?? s.scope_type) !== "global");
-          setIsAdmin(Boolean(isAdminUser));
+            !response.data?.scopes?.some((s: AnyRecord) => s.scope_type !== "global");
+          setIsAdmin(isAdminUser);
         }
       })
       .catch(() => {

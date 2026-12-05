@@ -1,11 +1,23 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 import { ResourcePage } from "@/components/data/ResourcePage";
 import { CopyButton } from "@/components/ui/CopyButton";
+import { api } from "@/lib/api/client";
 import { endpoints, invitationRevokeEndpoint } from "@/lib/api/endpoints";
 import { buildJoinLink } from "@/lib/api/join-link";
 import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
 import type { AnyRecord } from "@/types/api";
+
+interface NamedEntity {
+  public_id: string;
+  name: string;
+}
+
+interface Paginated<T> {
+  results?: T[];
+}
 
 function isExpired(row: AnyRecord): boolean {
   const expires = row.expires_at ? new Date(String(row.expires_at)) : null;
@@ -36,6 +48,43 @@ function isUsable(row: AnyRecord): boolean {
 export default function InvitationsPage() {
   const dictionary = useDictionary();
   const locale = useLocale();
+  const [organizations, setOrganizations] = useState<NamedEntity[]>([]);
+  const [classrooms, setClassrooms] = useState<NamedEntity[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([
+      api
+        .get<Paginated<NamedEntity>>(endpoints.admin.organizations, { page_size: 100 })
+        .then((response) => {
+          if (!cancelled) {
+            const data = Array.isArray(response.data)
+              ? response.data
+              : response.data?.results ?? [];
+            setOrganizations(data);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setOrganizations([]);
+        }),
+      api
+        .get<Paginated<NamedEntity>>(endpoints.admin.classes, { page_size: 100 })
+        .then((response) => {
+          if (!cancelled) {
+            const data = Array.isArray(response.data)
+              ? response.data
+              : response.data?.results ?? [];
+            setClassrooms(data);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setClassrooms([]);
+        })
+    ]);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <ResourcePage
@@ -95,8 +144,23 @@ export default function InvitationsPage() {
             );
           }
         },
-        { key: "organization", label: dictionary.colOrganization },
-        { key: "classroom", label: dictionary.colClass, mobile: true },
+        {
+          key: "organization",
+          label: dictionary.colOrganization,
+          render: (row) => {
+            const org = organizations.find((o) => o.public_id === row.organization);
+            return org?.name || String(row.organization || "-");
+          }
+        },
+        {
+          key: "classroom",
+          label: dictionary.colClass,
+          mobile: true,
+          render: (row) => {
+            const cls = classrooms.find((c) => c.public_id === row.classroom);
+            return cls?.name || String(row.classroom || "-");
+          }
+        },
         {
           key: "status",
           label: dictionary.status,

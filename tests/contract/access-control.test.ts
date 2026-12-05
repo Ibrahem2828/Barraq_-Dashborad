@@ -22,7 +22,6 @@ const BACKEND_SECTIONS = new Set([
   "admins",
   "roles",
   "students",
-  "library",
   "subjects",
   "sources",
   "collections",
@@ -49,7 +48,6 @@ const SECTION_PERMISSION: Record<string, string> = {
   admins: "admins.view",
   roles: "roles.view",
   students: "students.view",
-  library: "library.view",
   subjects: "subjects.view",
   sources: "sources.view",
   collections: "collections.view",
@@ -99,6 +97,7 @@ describe("navigation access rules", () => {
     const known = new Set(Object.values(SECTION_PERMISSION));
     // `system.health` is a real permission that is not a section gate.
     known.add("system.health");
+    known.add("library.view");
     for (const item of navigation) {
       if (!item.permission) continue;
       expect(known.has(item.permission), `${item.key} → ${item.permission}`).toBe(true);

@@ -11,6 +11,8 @@ export const endpoints = {
     subjects: "admin/subjects/",
     sources: "admin/sources/",
     sourceCollections: "admin/source-collections/",
+    studentPerformance: "admin/student-performance/",
+    studentPerformanceSummary: "admin/student-performance/summary/",
     studyPlans: "admin/study-plans/",
     quizzes: "admin/quizzes/",
     quizAttempts: "admin/quiz-attempts/",
@@ -30,11 +32,14 @@ export const endpoints = {
     subscriptionUsage: "admin/subscription-usage/",
     organizations: "admin/organizations/",
     classes: "admin/classes/",
+    classAnnouncements: "admin/class-announcements/",
+    classAssignments: "admin/class-assignments/",
+    classEvents: "admin/class-events/",
+    classLibrary: "admin/class-library/",
+    classQuizzes: "admin/class-quizzes/",
+    classQuizQuestions: "admin/class-quiz-questions/",
     invitations: "admin/invitations/",
-    joinRequests: "admin/join-requests/",
-    studentPerformance: "admin/student-performance/",
-    studentPerformanceSummary: "admin/student-performance/summary/",
-    classLibrary: "admin/class-library/"
+    joinRequests: "admin/join-requests/"
   },
   ai: {
     serviceHealth: "ai/service-health/"
@@ -101,6 +106,26 @@ export function classMembersEndpoint(publicId: string): string {
 
 export function classMemberActionEndpoint(publicId: string, action: "remove" | "transfer"): string {
   return `${endpoints.admin.classes}${publicId}/members/${action}/`;
+}
+
+export function classAssignmentSubmissionsEndpoint(id: string | number): string {
+  return `${endpoints.admin.classAssignments}${id}/submissions/`;
+}
+
+export function assignmentGradeEndpoint(id: string | number): string {
+  return `admin/assignment-submissions/${id}/grade/`;
+}
+
+export function classQuizAttemptsEndpoint(id: string | number): string {
+  return `${endpoints.admin.classQuizzes}${id}/attempts/`;
+}
+
+export function classQuizAnswerGradeEndpoint(id: string | number): string {
+  return `admin/class-quiz-answers/${id}/grade/`;
+}
+
+export function classLibraryDownloadEndpoint(publicId: string): string {
+  return `${endpoints.admin.classLibrary}${publicId}/download/`;
 }
 
 export function invitationRevokeEndpoint(id: string | number): string {

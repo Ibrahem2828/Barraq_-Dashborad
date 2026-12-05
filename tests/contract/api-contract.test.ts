@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   adminAssignRolesEndpoint,
   aiJobCancelEndpoint,
+  assignmentGradeEndpoint,
+  classAssignmentSubmissionsEndpoint,
+  classLibraryDownloadEndpoint,
+  classQuizAnswerGradeEndpoint,
+  classQuizAttemptsEndpoint,
   detailEndpoint,
   endpoints,
   supportTicketMessagesEndpoint,
@@ -59,6 +64,11 @@ const actionPaths: Array<[string, string]> = [
   ["adminAssignRolesEndpoint", adminAssignRolesEndpoint(SAMPLE_ID)],
   ["supportTicketMessagesEndpoint", supportTicketMessagesEndpoint(SAMPLE_ID)],
   ["aiJobCancelEndpoint", aiJobCancelEndpoint(SAMPLE_ID)],
+  ["classAssignmentSubmissionsEndpoint", classAssignmentSubmissionsEndpoint(SAMPLE_ID)],
+  ["assignmentGradeEndpoint", assignmentGradeEndpoint(SAMPLE_ID)],
+  ["classQuizAttemptsEndpoint", classQuizAttemptsEndpoint(SAMPLE_ID)],
+  ["classQuizAnswerGradeEndpoint", classQuizAnswerGradeEndpoint(SAMPLE_ID)],
+  ["classLibraryDownloadEndpoint", classLibraryDownloadEndpoint(SAMPLE_ID)],
 ];
 
 describe("dashboard/Django API contract parity", () => {

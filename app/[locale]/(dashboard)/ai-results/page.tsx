@@ -3,6 +3,7 @@
 import { TabbedResources } from "@/components/data/TabbedResources";
 import { endpoints } from "@/lib/api/endpoints";
 import { useDictionary } from "@/lib/i18n/useDictionary";
+import type { AnyRecord } from "@/types/api";
 
 export default function AIResultsPage() {
   const dictionary = useDictionary();
@@ -18,11 +19,9 @@ export default function AIResultsPage() {
           endpoint: endpoints.admin.aiRecommendations,
           columns: [
             { key: "id", label: "#", type: "number" },
-            { key: "user", label: dictionary.colUser, type: "user", mobile: true },
-            { key: "source", label: dictionary.colSource },
-            { key: "created_at", label: dictionary.createdAt, type: "date" },
             { key: "title", label: dictionary.colTitle, mobile: "title" },
-            { key: "priority", label: dictionary.priority, type: "status", mobile: true },
+            { key: "overall_score", label: dictionary.score },
+            { key: "created_at", label: dictionary.createdAt, type: "date" },
             {
               key: "is_read",
               label: dictionary.isRead,
@@ -40,12 +39,10 @@ export default function AIResultsPage() {
           endpoint: endpoints.admin.aiSummaries,
           columns: [
             { key: "id", label: "#", type: "number" },
-            { key: "user", label: dictionary.colUser, type: "user", mobile: true },
-            { key: "source", label: dictionary.colSource },
-            { key: "created_at", label: dictionary.createdAt, type: "date" },
             { key: "title", label: dictionary.colTitle, mobile: "title" },
+            { key: "overall_score", label: dictionary.score },
             { key: "summary_type", label: dictionary.summaryLevel, type: "status", mobile: true },
-            { key: "status", label: dictionary.status, type: "status", mobile: true }
+            { key: "created_at", label: dictionary.createdAt, type: "date" }
           ],
           mobileCards: true
         },
@@ -57,16 +54,9 @@ export default function AIResultsPage() {
           endpoint: endpoints.admin.aiTranscriptions,
           columns: [
             { key: "id", label: "#", type: "number" },
-            { key: "user", label: dictionary.colUser, type: "user", mobile: "title" },
-            { key: "source", label: dictionary.colSource, mobile: true },
-            { key: "created_at", label: dictionary.createdAt, type: "date" },
-            { key: "language", label: dictionary.language, mobile: true },
-            {
-              key: "duration_seconds",
-              label: dictionary.duration,
-              render: (row) => `${Math.round(Number(row.duration_seconds ?? 0))} ${dictionary.secondsShort}`
-            },
-            { key: "status", label: dictionary.status, type: "status", mobile: true }
+            { key: "title", label: dictionary.colTitle, mobile: "title" },
+            { key: "language", label: dictionary.language },
+            { key: "created_at", label: dictionary.createdAt, type: "date" }
           ],
           mobileCards: true
         },

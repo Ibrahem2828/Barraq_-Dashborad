@@ -21,10 +21,9 @@ export interface NavItem {
 export const navigation: NavItem[] = [
   { key: "overview", href: "", icon: "grid", permission: "dashboard.view", section: "dashboard" },
   { key: "users", href: "/users", icon: "users", permission: "users.view", section: "users" },
+  { key: "studentPerformance", href: "/student-performance", icon: "quiz", permission: "students.view", section: "students" },
   { key: "organizations", href: "/organizations", icon: "shield", permission: "organizations.view", section: "organizations" },
   { key: "classes", href: "/classes", icon: "book", permission: "classes.view", section: "classes" },
-  { key: "studentPerformance", href: "/student-performance", icon: "star", permission: "students.view", section: "students" },
-  { key: "classLibrary", href: "/class-library", icon: "book", permission: "library.view", section: "library" },
   { key: "joinRequests", href: "/join-requests", icon: "users", permission: "join_requests.view", section: "join_requests" },
   { key: "supervisors", href: "/supervisors", icon: "shield", permission: "admins.view", section: "admins" },
   { key: "invitations", href: "/invitations", icon: "file", permission: "invitations.view", section: "invitations" },
@@ -32,6 +31,7 @@ export const navigation: NavItem[] = [
   { key: "roles", href: "/roles", icon: "shield", permission: "roles.view", section: "roles" },
   { key: "education", href: "/education", icon: "book" },
   { key: "sources", href: "/sources", icon: "file" },
+  { key: "classLibrary", href: "/class-library", icon: "file", permission: "library.view" },
   { key: "studyPlans", href: "/study-plans", icon: "calendar" },
   { key: "quizzes", href: "/quizzes", icon: "quiz" },
   { key: "aiJobs", href: "/ai-jobs", icon: "spark" },
@@ -63,10 +63,10 @@ export const navigationGroups: Array<{
   {
     id: "organizations",
     labelKey: "navOrganizations",
-    keys: ["organizations", "classes", "studentPerformance", "classLibrary", "supervisors", "invitations", "joinRequests"]
+    keys: ["organizations", "classes", "studentPerformance", "supervisors", "invitations", "joinRequests"]
   },
   { id: "access", labelKey: "navAccess", keys: ["roles"] },
-  { id: "content", labelKey: "navContent", keys: ["education", "sources"] },
+  { id: "content", labelKey: "navContent", keys: ["education", "sources", "classLibrary"] },
   { id: "learning", labelKey: "navLearning", keys: ["studyPlans", "quizzes"] },
   { id: "ai", labelKey: "navAi", keys: ["aiJobs", "aiFeedback", "aiResults"] },
   { id: "ops", labelKey: "navOps", keys: ["subscriptions", "support", "auditLogs"] },

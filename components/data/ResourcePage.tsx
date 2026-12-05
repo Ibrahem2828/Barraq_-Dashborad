@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { api } from "@/lib/api/client";
 import { detailEndpoint } from "@/lib/api/endpoints";
-import { recordKey } from "@/lib/api/record-key";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -69,8 +68,6 @@ export interface FilterConfig {
   key: string;
   label: string;
   options: FilterOption[];
-  /** Label of the empty choice; "all" unless the endpoint applies a default (e.g. "last 30 days"). */
-  emptyLabel?: string;
 }
 
 export interface MutateConfig {
@@ -166,11 +163,9 @@ export function ResourcePage({
   /** Opt-in: render card/list at ≤768px using columns marked with `mobile`. */
   mobileCards = false,
   orderingOptions,
-  onFiltersChange,
-  summary,
-  hideDetailFields = false,
-  headerActions,
-  reloadKey
+  hideDefaultDetail = false,
+  detailTitle,
+  createLabel
 }: {
   title: string;
   description: string;
@@ -200,21 +195,22 @@ export function ResourcePage({
    */
   emptyState?: { title: string; description: string };
   mobileCards?: boolean;
-  /** Sort choices for endpoints that do not order by created_at/id. */
+  /** Override the default created_at/id ordering menu when the resource uses other fields. */
   orderingOptions?: FilterOption[];
-  /** Reports the active filter values, so a page can keep companion panels (summaries) in step. */
-  onFiltersChange?: (values: Record<string, string>) => void;
-  /** Panels between the page header and the table (e.g. metric cards). */
-  summary?: ReactNode;
-  /** The detail panel (renderDetailExtra) presents the record itself; skip the raw field list. */
-  hideDetailFields?: boolean;
-  /** Extra page-header buttons (e.g. an upload that ResourceFormModal cannot express). */
-  headerActions?: ReactNode;
-  /** Change it to make the list refetch after a mutation made outside this component. */
-  reloadKey?: number;
+  /** Skip the raw field dump when the page supplies a custom detail layout. */
+  hideDefaultDetail?: boolean;
+  detailTitle?: (row: AnyRecord) => string;
+  /** Header create button. Defaults to the generic "Create" label. */
+  createLabel?: string;
 }) {
   const dictionary = useDictionary();
   const locale = useLocale();
+  const sortOptions = orderingOptions ?? [
+    { value: "-created_at", label: dictionary.newest },
+    { value: "created_at", label: dictionary.oldest },
+    { value: "id", label: dictionary.idAsc },
+    { value: "-id", label: dictionary.idDesc }
+  ];
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [ordering, setOrdering] = useState(defaultOrdering);
@@ -239,15 +235,6 @@ export function ResourcePage({
     [search, ordering, page, pageSize, filterValues]
   );
   const { data, loading, error, reload } = useResource(endpoint, query);
-
-  useEffect(() => {
-    onFiltersChange?.(filterValues);
-  }, [filterValues, onFiltersChange]);
-
-  useEffect(() => {
-    if (reloadKey) reload();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only an explicit new key refetches
-  }, [reloadKey]);
   const pages = Math.max(1, Math.ceil(data.count / pageSize));
 
   const mobileTitleColumn = useMemo(
@@ -340,9 +327,8 @@ export function ResourcePage({
     setFormError(null);
     try {
       const body = editConfig.toBody?.(values, selected) ?? valuesToPayload(values, editConfig.fields);
-      const key = recordKey(selected);
-      if (!key) throw new Error(dictionary.actionFailed);
-      const target = detailEndpoint(endpoint, key);
+      const id = selected.public_id ?? selected.id;
+      const target = detailEndpoint(endpoint, String(id));
       if (editConfig.method === "PUT") await api.put(target, body);
       else await api.patch(target, body);
       if (mutationToasts?.updateSuccess) toast.success(mutationToasts.updateSuccess);
@@ -379,11 +365,11 @@ export function ResourcePage({
 
   async function refreshDetail(row: AnyRecord = selected as AnyRecord) {
     if (!row) return;
-    const id = recordKey(row);
-    if (!id) return;
+    const id = row.id ?? row.public_id;
+    if (id === undefined || id === null) return;
     setDetailLoading(true);
     try {
-      const response = await api.get<AnyRecord>(detailEndpoint(endpoint, id));
+      const response = await api.get<AnyRecord>(detailEndpoint(endpoint, String(id)));
       setSelected(response.data);
       setActionError(null);
     } catch (reason) {
@@ -409,9 +395,7 @@ export function ResourcePage({
     setActionBusy("delete");
     setActionError(null);
     try {
-      const key = recordKey(selected);
-      if (!key) throw new Error(dictionary.actionFailed);
-      await api.delete(detailEndpoint(endpoint, key));
+      await api.delete(detailEndpoint(endpoint, String(selected.public_id ?? selected.id)));
       if (mutationToasts?.deleteSuccess) toast.success(mutationToasts.deleteSuccess);
       setSelected(null);
       reload();
@@ -438,7 +422,6 @@ export function ResourcePage({
         description={description}
         actions={
           <>
-            {headerActions}
             {createConfig ? (
               <Button
                 onClick={() => {
@@ -446,7 +429,7 @@ export function ResourcePage({
                   setCreateOpen(true);
                 }}
               >
-                {dictionary.createRecord}
+                {createLabel ?? dictionary.createRecord}
               </Button>
             ) : null}
             <Button variant="secondary" onClick={reload}>
@@ -456,7 +439,6 @@ export function ResourcePage({
           </>
         }
       />
-      {summary}
       <Card className={showMobileCards ? "resource-panel resource-panel--cards" : "resource-panel"}>
         {actionError ? (
           <div className="inline-error" role="alert">
@@ -493,7 +475,7 @@ export function ResourcePage({
                     setFilterValues((current) => ({ ...current, [filter.key]: event.target.value }));
                   }}
                 >
-                  <option value="">{filter.emptyLabel ?? dictionary.all}</option>
+                  <option value="">{dictionary.all}</option>
                   {filter.options.map((option) => (
                     <option key={option.value} value={option.value}>
                       {option.label}
@@ -512,20 +494,11 @@ export function ResourcePage({
                   setOrdering(event.target.value);
                 }}
               >
-                {orderingOptions ? (
-                  orderingOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))
-                ) : (
-                  <>
-                    <option value="-created_at">{dictionary.newest}</option>
-                    <option value="created_at">{dictionary.oldest}</option>
-                    <option value="id">{dictionary.idAsc}</option>
-                    <option value="-id">{dictionary.idDesc}</option>
-                  </>
-                )}
+                {sortOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
               </select>
             </label>
           </div>
@@ -644,11 +617,15 @@ export function ResourcePage({
         </footer>
       </Card>
 
-      <Modal open={Boolean(selected)} title={dictionary.recordDetails} onClose={() => setSelected(null)}>
+      <Modal
+        open={Boolean(selected)}
+        title={selected && detailTitle ? detailTitle(selected) : dictionary.recordDetails}
+        onClose={() => setSelected(null)}
+      >
         {selected ? (
           <>
             {detailLoading ? <LoadingState /> : null}
-            {hideDetailFields ? null : (
+            {hideDefaultDetail ? null : (
             <dl className="record-details">
               {Object.entries(selected)
                 .filter(([key]) => !detailOmitKeys.includes(key) && key !== "messages")
