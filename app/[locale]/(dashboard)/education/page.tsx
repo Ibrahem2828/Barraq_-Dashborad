@@ -9,7 +9,7 @@ import { useDictionary } from "@/lib/i18n/useDictionary";
 
 export default function EducationPage() {
   const dictionary = useDictionary();
-  const { admin } = useAdmin();
+  const { admin, can } = useAdmin();
   const isAdmin = selectOverview(admin).kind === "platform";
 
   const stageFields: FormField[] = [
@@ -36,8 +36,8 @@ export default function EducationPage() {
           title: dictionary.stagesTitle,
           description: dictionary.stagesDesc,
           endpoint: endpoints.admin.educationStages,
-          createConfig: isAdmin ? { title: dictionary.createStage, fields: stageFields } : undefined,
-          editConfig: isAdmin ? {
+          createConfig: isAdmin && can("subjects.create") ? { title: dictionary.createStage, fields: stageFields } : undefined,
+          editConfig: isAdmin && can("subjects.update") ? {
             title: dictionary.editStage,
             method: "PUT",
             fields: stageFields,
@@ -48,7 +48,7 @@ export default function EducationPage() {
               is_active: Boolean(row.is_active)
             })
           } : undefined,
-          allowDelete: isAdmin,
+          allowDelete: isAdmin && can("subjects.delete"),
           deleteConfirm: dictionary.deleteStageConfirm,
           mutationToasts: {
             createSuccess: dictionary.stageCreated,
@@ -75,8 +75,8 @@ export default function EducationPage() {
           title: dictionary.subjectsTitle,
           description: dictionary.subjectsDesc,
           endpoint: endpoints.admin.subjects,
-          createConfig: isAdmin ? { title: dictionary.createSubject, fields: subjectFields } : undefined,
-          editConfig: isAdmin ? {
+          createConfig: isAdmin && can("subjects.create") ? { title: dictionary.createSubject, fields: subjectFields } : undefined,
+          editConfig: isAdmin && can("subjects.update") ? {
             title: dictionary.editSubject,
             method: "PUT",
             fields: subjectFields,
@@ -88,7 +88,7 @@ export default function EducationPage() {
               is_active: Boolean(row.is_active)
             })
           } : undefined,
-          allowDelete: isAdmin,
+          allowDelete: isAdmin && can("subjects.delete"),
           deleteConfirm: dictionary.deleteSubjectConfirm,
           mutationToasts: {
             createSuccess: dictionary.subjectCreated,

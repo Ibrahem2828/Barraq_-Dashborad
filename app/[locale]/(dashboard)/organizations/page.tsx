@@ -16,7 +16,7 @@ import { useDictionary } from "@/lib/i18n/useDictionary";
  */
 export default function OrganizationsPage() {
   const dictionary = useDictionary();
-  const { admin } = useAdmin();
+  const { admin, can } = useAdmin();
   const isAdmin = selectOverview(admin).kind === "platform";
 
   return (
@@ -25,7 +25,7 @@ export default function OrganizationsPage() {
       description={dictionary.organizationsDesc}
       endpoint={endpoints.admin.organizations}
       hydrateDetail
-      createConfig={isAdmin ? {
+      createConfig={isAdmin && can("organizations.create") ? {
         title: dictionary.createOrganization,
         fields: [
           { key: "name", label: dictionary.colName, required: true },
@@ -40,7 +40,7 @@ export default function OrganizationsPage() {
           }
         ]
       } : undefined}
-      editConfig={isAdmin ? {
+      editConfig={isAdmin && can("organizations.update") ? {
         title: dictionary.editOrganization,
         fields: [
           { key: "name", label: dictionary.colName, required: true },

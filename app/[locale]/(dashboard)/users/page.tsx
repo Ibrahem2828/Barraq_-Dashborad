@@ -9,7 +9,7 @@ import { useDictionary } from "@/lib/i18n/useDictionary";
 
 export default function UsersPage() {
   const dictionary = useDictionary();
-  const { admin } = useAdmin();
+  const { admin, can } = useAdmin();
   const isAdmin = selectOverview(admin).kind === "platform";
 
   const createFields: FormField[] = [
@@ -40,7 +40,7 @@ export default function UsersPage() {
           ]
         }
       ]}
-      createConfig={isAdmin ? {
+      createConfig={isAdmin && can("users.create") ? {
         title: dictionary.createRecord,
         fields: createFields
       } : undefined}
