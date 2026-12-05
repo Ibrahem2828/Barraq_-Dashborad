@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { selectOverview } from "@/lib/auth/overview-scope";
+import { canMutatePlatform, selectOverview } from "@/lib/auth/overview-scope";
 import type { AdminScope } from "@/types/api";
 
 const organizationScope: AdminScope = {
@@ -101,5 +101,23 @@ describe("which overview an operator sees", () => {
     const stranger = viewer([organizationScope, classScope], { permissions: ["dashboard.view"] });
 
     expect(selectOverview(stranger)).toEqual({ kind: "none" });
+  });
+});
+
+describe("platform mutation visibility", () => {
+  it("rejects missing and scoped profiles even when they have the permission", () => {
+    expect(canMutatePlatform(null, "users.create")).toBe(false);
+    expect(canMutatePlatform(viewer([], { permissions: ["users.create"] }), "users.create")).toBe(false);
+    expect(canMutatePlatform(viewer([organizationScope], { permissions: ["users.create"] }), "users.create")).toBe(false);
+  });
+
+  it("requires the specific permission for a global grant", () => {
+    const global = viewer([{ type: "global" }], { permissions: ["subjects.create"] });
+    expect(canMutatePlatform(global, "subjects.create")).toBe(true);
+    expect(canMutatePlatform(global, "subjects.delete")).toBe(false);
+  });
+
+  it("allows a superuser without a scope row", () => {
+    expect(canMutatePlatform(viewer([], { superuser: true, permissions: [] }), "users.create")).toBe(true);
   });
 });

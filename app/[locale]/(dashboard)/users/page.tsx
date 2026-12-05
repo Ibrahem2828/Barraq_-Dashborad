@@ -4,13 +4,12 @@ import { ResourcePage } from "@/components/data/ResourcePage";
 import type { FormField } from "@/components/data/ResourceFormModal";
 import { useAdmin } from "@/components/providers/AdminProvider";
 import { endpoints, userActionEndpoint } from "@/lib/api/endpoints";
-import { selectOverview } from "@/lib/auth/overview-scope";
+import { canMutatePlatform } from "@/lib/auth/overview-scope";
 import { useDictionary } from "@/lib/i18n/useDictionary";
 
 export default function UsersPage() {
   const dictionary = useDictionary();
-  const { admin, can } = useAdmin();
-  const isAdmin = selectOverview(admin).kind === "platform";
+  const { admin } = useAdmin();
 
   const createFields: FormField[] = [
     { key: "email", label: dictionary.email, type: "email", required: true },
@@ -40,7 +39,7 @@ export default function UsersPage() {
           ]
         }
       ]}
-      createConfig={isAdmin && can("users.create") ? {
+      createConfig={canMutatePlatform(admin, "users.create") ? {
         title: dictionary.createRecord,
         fields: createFields
       } : undefined}

@@ -3,7 +3,7 @@
 import { ResourcePage } from "@/components/data/ResourcePage";
 import { useAdmin } from "@/components/providers/AdminProvider";
 import { endpoints, organizationActionEndpoint } from "@/lib/api/endpoints";
-import { selectOverview } from "@/lib/auth/overview-scope";
+import { canMutatePlatform } from "@/lib/auth/overview-scope";
 import { useDictionary } from "@/lib/i18n/useDictionary";
 
 /**
@@ -16,8 +16,7 @@ import { useDictionary } from "@/lib/i18n/useDictionary";
  */
 export default function OrganizationsPage() {
   const dictionary = useDictionary();
-  const { admin, can } = useAdmin();
-  const isAdmin = selectOverview(admin).kind === "platform";
+  const { admin } = useAdmin();
 
   return (
     <ResourcePage
@@ -25,7 +24,7 @@ export default function OrganizationsPage() {
       description={dictionary.organizationsDesc}
       endpoint={endpoints.admin.organizations}
       hydrateDetail
-      createConfig={isAdmin && can("organizations.create") ? {
+      createConfig={canMutatePlatform(admin, "organizations.create") ? {
         title: dictionary.createOrganization,
         fields: [
           { key: "name", label: dictionary.colName, required: true },
@@ -40,7 +39,7 @@ export default function OrganizationsPage() {
           }
         ]
       } : undefined}
-      editConfig={isAdmin && can("organizations.update") ? {
+      editConfig={canMutatePlatform(admin, "organizations.update") ? {
         title: dictionary.editOrganization,
         fields: [
           { key: "name", label: dictionary.colName, required: true },

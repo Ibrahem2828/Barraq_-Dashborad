@@ -6,6 +6,15 @@ export type OverviewKind =
   | { kind: "classes"; classes: AdminScope[] }
   | { kind: "none" };
 
+/** Controls presentation only; the backend independently authorizes mutations. */
+export function canMutatePlatform(
+  admin: Pick<AdminMe, "is_superuser" | "scopes" | "permissions"> | null,
+  permission: string,
+): boolean {
+  if (!admin || selectOverview(admin).kind !== "platform") return false;
+  return admin.is_superuser || (admin.permissions ?? []).includes(permission);
+}
+
 /**
  * Which overview to show an operator.
  *
