@@ -124,8 +124,8 @@ function emptyMcqChoices(): QuizChoice[] {
 function unwrap<T>(payload: Paginated<T> | T[] | { data?: T[] } | undefined): T[] {
   if (!payload) return [];
   if (Array.isArray(payload)) return payload;
-  if (Array.isArray(payload.results)) return payload.results;
-  if (Array.isArray(payload.data)) return payload.data;
+  if ("results" in payload && Array.isArray(payload.results)) return payload.results;
+  if ("data" in payload && Array.isArray(payload.data)) return payload.data;
   return [];
 }
 

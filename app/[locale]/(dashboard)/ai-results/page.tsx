@@ -3,7 +3,6 @@
 import { TabbedResources } from "@/components/data/TabbedResources";
 import { endpoints } from "@/lib/api/endpoints";
 import { useDictionary } from "@/lib/i18n/useDictionary";
-import type { AnyRecord } from "@/types/api";
 
 export default function AIResultsPage() {
   const dictionary = useDictionary();
@@ -20,7 +19,7 @@ export default function AIResultsPage() {
           columns: [
             { key: "id", label: "#", type: "number" },
             { key: "title", label: dictionary.colTitle, mobile: "title" },
-            { key: "overall_score", label: dictionary.score },
+            { key: "overall_score", label: dictionary.classQuizScore },
             { key: "created_at", label: dictionary.createdAt, type: "date" },
             {
               key: "is_read",
@@ -40,7 +39,7 @@ export default function AIResultsPage() {
           columns: [
             { key: "id", label: "#", type: "number" },
             { key: "title", label: dictionary.colTitle, mobile: "title" },
-            { key: "overall_score", label: dictionary.score },
+            { key: "overall_score", label: dictionary.classQuizScore },
             { key: "summary_type", label: dictionary.summaryLevel, type: "status", mobile: true },
             { key: "created_at", label: dictionary.createdAt, type: "date" }
           ],

@@ -1,39 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
 import { TabbedResources } from "@/components/data/TabbedResources";
 import type { FormField } from "@/components/data/ResourceFormModal";
+import { useAdmin } from "@/components/providers/AdminProvider";
 import { endpoints } from "@/lib/api/endpoints";
+import { selectOverview } from "@/lib/auth/overview-scope";
 import { useDictionary } from "@/lib/i18n/useDictionary";
-import { api } from "@/lib/api/client";
-import type { AnyRecord } from "@/types/api";
 
 export default function EducationPage() {
   const dictionary = useDictionary();
-  const [isAdmin, setIsAdmin] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    api
-      .get<AnyRecord>(endpoints.admin.me)
-      .then((response) => {
-        if (!cancelled) {
-          // Check if user is platform admin
-          const isAdminUser = 
-            (Array.isArray(response.data?.roles) && response.data.roles.some((r: AnyRecord) => r.code === "admin")) ||
-            response.data?.is_superuser ||
-            !response.data?.scopes?.some((s: AnyRecord) => s.scope_type !== "global");
-          setIsAdmin(isAdminUser);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setIsAdmin(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const { admin } = useAdmin();
+  const isAdmin = selectOverview(admin).kind === "platform";
 
   const stageFields: FormField[] = [
     { key: "name", label: dictionary.colName, required: true },

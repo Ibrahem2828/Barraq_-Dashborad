@@ -56,6 +56,11 @@ export function getErrorMessage(payload: unknown, fallback = "تعذر تنفي�
   if (!payload || typeof payload !== "object") return fallback;
   const value = payload as Record<string, unknown>;
 
+  if (value.code === "validation_error") {
+    const fieldMessage = formatFieldErrors(value.errors);
+    if (fieldMessage) return fieldMessage;
+  }
+
   if (typeof value.message === "string" && value.message.trim()) return value.message;
 
   if (value.error && typeof value.error === "object") {
