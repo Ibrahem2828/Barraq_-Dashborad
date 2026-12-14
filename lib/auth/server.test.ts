@@ -12,19 +12,16 @@ vi.mock("next/headers", () => ({
 }));
 vi.mock("@/lib/api/binding", () => ({ isApiBindingEnabled: () => true }));
 vi.mock("@/lib/api/backend-http", () => ({
-  BackendResponseError: class BackendResponseError extends Error {
-    constructor(public readonly upstreamStatus: number) {
-      super(`status ${upstreamStatus}`);
-    }
-  },
   backendJson: mocks.backendJson,
 }));
 
-import { refreshAccessToken } from "./server";
+import { resetRefreshCoordinatorForTests } from "./refresh-coordinator";
+import { mayClearSessionAfter, refreshSession } from "./server";
 
 describe("Dashboard refresh transport", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetRefreshCoordinatorForTests();
     mocks.getCookie.mockImplementation((name: string) =>
       name === "baraq_refresh" ? { value: "opaque-refresh" } : undefined,
     );
@@ -36,7 +33,7 @@ describe("Dashboard refresh transport", () => {
       data: { data: { access: "new-access", refresh: "new-refresh" } },
     });
 
-    await expect(refreshAccessToken()).resolves.toBe("new-access");
+    await expect(refreshSession()).resolves.toEqual({ ok: true, access: "new-access" });
     expect(mocks.backendJson).toHaveBeenCalledWith("auth/refresh/", {
       method: "POST",
       data: { refresh: "opaque-refresh" },
@@ -51,5 +48,50 @@ describe("Dashboard refresh transport", () => {
       "new-refresh",
       expect.objectContaining({ httpOnly: true, path: "/", sameSite: "lax" }),
     );
+  });
+
+  it.each([400, 401])("treats %s from the refresh endpoint as a rejection that may clear", async (status) => {
+    mocks.backendJson.mockResolvedValue({ status, data: { code: "token_not_valid" } });
+
+    const result = await refreshSession();
+    expect(result).toMatchObject({ ok: false, reason: "rejected", status });
+    expect(mayClearSessionAfter(result)).toBe(true);
+    expect(mocks.setCookie).not.toHaveBeenCalled();
+  });
+
+  it.each([403, 404, 429, 500, 502, 503])(
+    "treats %s from the refresh endpoint as no verdict, never clearable",
+    async (status) => {
+      mocks.backendJson.mockResolvedValue({ status, data: {} });
+
+      const result = await refreshSession();
+      expect(result).toMatchObject({ ok: false, reason: "unavailable", status });
+      expect(mayClearSessionAfter(result)).toBe(false);
+    },
+  );
+
+  it("classifies a transport failure as unavailable instead of throwing", async () => {
+    const error = new TypeError("fetch failed");
+    mocks.backendJson.mockRejectedValue(error);
+
+    const result = await refreshSession();
+    expect(result).toEqual({ ok: false, reason: "unavailable", status: null, error });
+    expect(mayClearSessionAfter(result)).toBe(false);
+  });
+
+  it("treats a 2xx without an access token as unavailable, not as a rejection", async () => {
+    mocks.backendJson.mockResolvedValue({ status: 200, data: { data: {} } });
+
+    const result = await refreshSession();
+    expect(result).toMatchObject({ ok: false, reason: "unavailable" });
+    expect(mayClearSessionAfter(result)).toBe(false);
+  });
+
+  it("reports a missing refresh cookie without any upstream call", async () => {
+    mocks.getCookie.mockReturnValue(undefined);
+
+    const result = await refreshSession();
+    expect(result).toEqual({ ok: false, reason: "missing" });
+    expect(mocks.backendJson).not.toHaveBeenCalled();
   });
 });

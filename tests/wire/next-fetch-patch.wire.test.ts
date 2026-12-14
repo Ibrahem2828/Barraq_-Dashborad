@@ -96,11 +96,11 @@ describe("JSON auth transport under a Next.js-style fetch patch", () => {
 
   it("keeps the refresh token in the refresh body under the same patch", async () => {
     installNextStyleFetchPatch();
-    const { refreshAccessToken } = await import("@/lib/auth/server");
+    const { refreshSession } = await import("@/lib/auth/server");
     cookieJar.set("baraq_refresh", { value: "opaque-refresh" });
     capture.reply(200, { data: { access: "new-access", refresh: "new-refresh" } });
 
-    await expect(refreshAccessToken()).resolves.toBe("new-access");
+    await expect(refreshSession()).resolves.toEqual({ ok: true, access: "new-access" });
 
     const upstream = capture.requests[0]!;
     expect(upstream.url).toBe("/api/v1/auth/refresh/");

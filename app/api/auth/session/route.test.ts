@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  refreshAccessToken: vi.fn(),
+  refreshSession: vi.fn(),
   clearAuthCookies: vi.fn(),
   logBackendFailure: vi.fn(),
 }));
@@ -17,7 +17,9 @@ vi.mock("@/lib/api/binding", () => ({ isApiBindingEnabled: () => true }));
 
 vi.mock("@/lib/auth/server", () => ({
   clearAuthCookies: mocks.clearAuthCookies,
-  refreshAccessToken: mocks.refreshAccessToken,
+  refreshSession: mocks.refreshSession,
+  mayClearSessionAfter: (r: { ok: boolean; reason?: string }) =>
+    !r.ok && (r.reason === "missing" || r.reason === "rejected"),
 }));
 
 vi.mock("@/lib/api/backend-http", () => ({
@@ -33,7 +35,12 @@ describe("GET /api/auth/session", () => {
   });
 
   it("classifies a refresh transport failure instead of leaking an unhandled 500", async () => {
-    mocks.refreshAccessToken.mockRejectedValueOnce(new Error("connect failed"));
+    mocks.refreshSession.mockResolvedValueOnce({
+      ok: false,
+      reason: "unavailable",
+      status: null,
+      error: new Error("connect failed"),
+    });
     mocks.logBackendFailure.mockReturnValueOnce({
       status: 502,
       code: "upstream_unreachable",
@@ -61,5 +68,7 @@ describe("GET /api/auth/session", () => {
       expect.any(Number),
       "session-test-request",
     );
+    // An outage is not a verdict on the session.
+    expect(mocks.clearAuthCookies).not.toHaveBeenCalled();
   });
 });

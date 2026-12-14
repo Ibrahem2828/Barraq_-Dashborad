@@ -1,5 +1,8 @@
 import "server-only";
 
+import { headers as incomingHeaders } from "next/headers";
+import { applyClientIpHeader, clientIpFromHeaders } from "@/lib/api/client-ip";
+
 const backendBase = (
   process.env.BACKEND_API_URL ?? "https://api.baraqapp.com/api/v1"
 ).replace(/\/+$/, "");
@@ -81,6 +84,19 @@ interface BackendRequestInit {
   timeoutMs?: number;
 }
 
+/**
+ * The gateway-set client IP of the request being handled (see
+ * lib/api/client-ip.ts), or null when there is none, it is not a valid
+ * address, or this runs outside a request scope.
+ */
+export async function incomingClientIp(): Promise<string | null> {
+  try {
+    return clientIpFromHeaders(await incomingHeaders());
+  } catch {
+    return null;
+  }
+}
+
 function headerRecord(headers: Headers): Record<string, string> {
   const record: Record<string, string> = {};
   headers.forEach((value, key) => {
@@ -129,6 +145,9 @@ async function sendRequest<T>(
     // internally serves.
     "X-Forwarded-Proto": "https",
   });
+  // Django otherwise sees this container's address for every admin; see
+  // lib/api/client-ip.ts. Applied here so no call site can forget it.
+  applyClientIpHeader(headers, await incomingClientIp());
 
   const hasBody = init.body !== undefined && method !== "GET" && method !== "HEAD";
 
