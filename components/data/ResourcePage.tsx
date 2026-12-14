@@ -82,6 +82,8 @@ export interface FilterConfig {
   key: string;
   label: string;
   options: FilterOption[];
+  /** Label of the empty choice; "all" unless the endpoint applies a default (e.g. "last 30 days"). */
+  emptyLabel?: string;
 }
 
 export interface MutateConfig {
@@ -517,7 +519,7 @@ export function ResourcePage({
                     setFilterValues((current) => ({ ...current, [filter.key]: event.target.value }));
                   }}
                 >
-                  <option value="">{dictionary.all}</option>
+                  <option value="">{filter.emptyLabel ?? dictionary.all}</option>
                   {filter.options.map((option) => (
                     <option key={option.value} value={option.value}>
                       {option.label}
