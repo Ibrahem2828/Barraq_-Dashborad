@@ -4,7 +4,7 @@ import { NextRequest } from "next/server";
 const mocks = vi.hoisted(() => ({
   backendRequest: vi.fn(),
   clearAuthCookies: vi.fn(),
-  refreshAccessToken: vi.fn(),
+  refreshSession: vi.fn(),
   validateMutationCsrf: vi.fn(),
 }));
 
@@ -18,7 +18,9 @@ vi.mock("next/headers", () => ({
 vi.mock("@/lib/api/binding", () => ({ isApiBindingEnabled: () => true }));
 vi.mock("@/lib/auth/server", () => ({
   clearAuthCookies: mocks.clearAuthCookies,
-  refreshAccessToken: mocks.refreshAccessToken,
+  refreshSession: mocks.refreshSession,
+  mayClearSessionAfter: (r: { ok: boolean; reason?: string }) =>
+    !r.ok && (r.reason === "missing" || r.reason === "rejected"),
   validateMutationCsrf: mocks.validateMutationCsrf,
 }));
 vi.mock("@/lib/api/backend-http", () => ({
@@ -28,6 +30,7 @@ vi.mock("@/lib/api/backend-http", () => ({
     return `http://backend:8000/api/v1/${path}`;
   },
   logBackendFailure: vi.fn(() => ({ status: 502, code: "upstream_error" })),
+  logBackendResponseFailure: vi.fn(),
 }));
 
 import { GET, PATCH, POST, PUT } from "./route";

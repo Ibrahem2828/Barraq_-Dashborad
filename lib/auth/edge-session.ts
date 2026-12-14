@@ -1,12 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isApiBindingEnabled } from "@/lib/api/binding";
-import {
-  ACCESS_COOKIE,
-  ACCESS_COOKIE_MAX_AGE_SECONDS,
-  CSRF_COOKIE,
-  REFRESH_COOKIE,
-  REFRESH_COOKIE_MAX_AGE_SECONDS,
-} from "@/lib/auth/cookies";
+import { applyClientIpHeader, clientIpFromHeaders } from "@/lib/api/client-ip";
+import { ACCESS_COOKIE, CSRF_COOKIE, REFRESH_COOKIE } from "@/lib/auth/cookies";
 
 function backendBase(): string {
   return (
@@ -47,30 +42,11 @@ export function clearAuthCookiesOn(response: NextResponse): void {
   }
 }
 
-function setAuthCookiesOn(
-  response: NextResponse,
-  access: string,
-  refresh: string,
-): void {
-  response.cookies.set(ACCESS_COOKIE, access, {
-    ...authCookieOptions(true),
-    maxAge: ACCESS_COOKIE_MAX_AGE_SECONDS,
-  });
-  response.cookies.set(REFRESH_COOKIE, refresh, {
-    ...authCookieOptions(true),
-    maxAge: REFRESH_COOKIE_MAX_AGE_SECONDS,
-  });
-  response.cookies.set(CSRF_COOKIE, crypto.randomUUID(), {
-    ...authCookieOptions(false),
-    maxAge: REFRESH_COOKIE_MAX_AGE_SECONDS,
-  });
-}
-
-type VerifyResult = "valid" | "invalid" | "unreachable";
+type VerifyResult = "valid" | "expired" | "forbidden" | "unreachable";
 
 async function verifyAdminAccess(
   token: string,
-  requestId: string | null,
+  request: NextRequest,
 ): Promise<VerifyResult> {
   try {
     const headers: Record<string, string> = {
@@ -81,7 +57,9 @@ async function verifyAdminAccess(
       // 301s this internal plain-HTTP call to a dead HTTPS port.
       "X-Forwarded-Proto": "https",
     };
+    const requestId = request.headers.get("x-request-id");
     if (requestId) headers["X-Request-ID"] = requestId;
+    applyClientIpHeader(headers, clientIpFromHeaders(request.headers));
     const response = await fetch(`${backendBase()}/admin/me/`, {
       method: "GET",
       headers,
@@ -90,93 +68,45 @@ async function verifyAdminAccess(
       signal: AbortSignal.timeout(backendTimeoutMs()),
     });
     if (response.ok) return "valid";
-    if (response.status === 401 || response.status === 403) return "invalid";
+    if (response.status === 401) return "expired";
+    if (response.status === 403) return "forbidden";
     return "unreachable";
   } catch {
     return "unreachable";
-  }
-}
-
-type RefreshOutcome =
-  | { ok: true; access: string; refresh: string }
-  | { ok: false; reason: "rejected" | "unreachable" };
-
-const REFRESH_REJECTED = { ok: false, reason: "rejected" } as const;
-const REFRESH_UNREACHABLE = { ok: false, reason: "unreachable" } as const;
-
-async function refreshTokens(
-  refresh: string,
-  requestId: string | null,
-): Promise<RefreshOutcome> {
-  try {
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-      "X-Forwarded-Proto": "https",
-    };
-    if (requestId) headers["X-Request-ID"] = requestId;
-    const response = await fetch(`${backendBase()}/auth/refresh/`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ refresh }),
-      cache: "no-store",
-      redirect: "manual",
-      signal: AbortSignal.timeout(backendTimeoutMs()),
-    });
-    if (!response.ok) {
-      // Only Django actually refusing the token proves it is dead. A 5xx or a
-      // redirect means the service could not answer, which must never be
-      // mistaken for a revoked refresh token.
-      return response.status >= 400 && response.status < 500
-        ? REFRESH_REJECTED
-        : REFRESH_UNREACHABLE;
-    }
-    const payload = (await response.json().catch(() => null)) as Record<
-      string,
-      unknown
-    > | null;
-    if (!payload || typeof payload !== "object") return REFRESH_UNREACHABLE;
-    const data = (
-      payload.data && typeof payload.data === "object" ? payload.data : payload
-    ) as Record<string, unknown>;
-    const access =
-      typeof data.access === "string"
-        ? data.access
-        : typeof data.access_token === "string"
-          ? data.access_token
-          : null;
-    const nextRefresh =
-      typeof data.refresh === "string"
-        ? data.refresh
-        : typeof data.refresh_token === "string"
-          ? data.refresh_token
-          : refresh;
-    if (!access) return REFRESH_UNREACHABLE;
-    return { ok: true, access, refresh: nextRefresh };
-  } catch {
-    return REFRESH_UNREACHABLE;
   }
 }
 
 /**
  * Why a request has no usable session.
  *
- * - `anonymous` — no auth cookies were presented at all.
- * - `rejected`  — Django answered and refused the credentials (401/403, dead
- *                 refresh token, or a non-admin account).
+ * - `anonymous`   — no auth cookies were presented at all.
+ * - `rejected`    — Django answered and refused the credentials (403 for a
+ *                   non-admin, or a 401 access token with no refresh cookie).
  * - `unreachable` — Django could not answer (DNS, connect, TLS, timeout, 5xx).
- *                 The credentials may well still be valid, so callers must
- *                 fail closed on *access* without destroying the session.
+ *                   The credentials may well still be valid, so callers must
+ *                   fail closed on *access* without destroying the session.
+ * - `refresh_required` — the access token is missing or expired but a refresh
+ *                   cookie is present. Middleware does NOT refresh: it runs on
+ *                   the Edge runtime, whose isolate cannot share the Node
+ *                   process's refresh single-flight (lib/auth/
+ *                   refresh-coordinator.ts), and an uncoordinated rotation here
+ *                   would race the BFF's and blacklist the token under it.
+ *                   Callers hand the request to /api/auth/refresh instead.
  */
-export type EdgeSessionDenialReason = "anonymous" | "rejected" | "unreachable";
+export type EdgeSessionDenialReason =
+  | "anonymous"
+  | "rejected"
+  | "unreachable"
+  | "refresh_required";
 
 export type EdgeSessionResult =
-  | { authenticated: true; attach?: (response: NextResponse) => void }
+  | { authenticated: true }
   | { authenticated: false; reason: EdgeSessionDenialReason };
 
 /**
- * Edge-safe session gate for middleware: verifies access with the backend,
- * refreshes when needed, and rejects forged/empty cookie values.
+ * Edge-safe session gate for middleware: verifies the access token with the
+ * backend and rejects forged/empty cookie values. It never rotates the
+ * refresh token (see `refresh_required`).
  *
  * A denial always carries *why*. Collapsing "Django said no" and "Django did
  * not answer" into one boolean is what previously made a brief backend
@@ -192,42 +122,30 @@ export async function resolveEdgeSession(
 
   const access = request.cookies.get(ACCESS_COOKIE)?.value ?? null;
   const refresh = request.cookies.get(REFRESH_COOKIE)?.value ?? null;
-  const requestId = request.headers.get("x-request-id");
   if (!access && !refresh) {
     return { authenticated: false, reason: "anonymous" };
   }
+  if (!access) {
+    return { authenticated: false, reason: "refresh_required" };
+  }
 
-  let sawOutage = false;
-  if (access) {
-    const verified = await verifyAdminAccess(access, requestId);
-    if (verified === "valid") {
+  const verified = await verifyAdminAccess(access, request);
+  switch (verified) {
+    case "valid":
       return { authenticated: true };
-    }
-    // An expired access token is routine, so either way fall through to the
-    // one bounded refresh attempt below — but remember an outage, so a
-    // missing refresh cookie doesn't turn it into a "rejected" verdict.
-    sawOutage = verified === "unreachable";
-  }
-
-  if (refresh) {
-    const renewed = await refreshTokens(refresh, requestId);
-    if (!renewed.ok) {
-      return { authenticated: false, reason: renewed.reason };
-    }
-    const verified = await verifyAdminAccess(renewed.access, requestId);
-    if (verified === "valid") {
+    case "forbidden":
+      return { authenticated: false, reason: "rejected" };
+    case "unreachable":
+      return { authenticated: false, reason: "unreachable" };
+    case "expired":
       return {
-        authenticated: true,
-        attach(response) {
-          setAuthCookiesOn(response, renewed.access, renewed.refresh);
-        },
+        authenticated: false,
+        reason: refresh ? "refresh_required" : "rejected",
       };
-    }
-    return {
-      authenticated: false,
-      reason: verified === "unreachable" ? "unreachable" : "rejected",
-    };
   }
-
-  return { authenticated: false, reason: sawOutage ? "unreachable" : "rejected" };
 }
+
+/** Where middleware sends a navigation whose access token needs renewing. */
+export const REFRESH_ROUTE = "/api/auth/refresh";
+/** Set on the login URL by /api/auth/refresh when renewal failed: stops a loop. */
+export const REFRESH_FAILED_PARAM = "refresh_failed";

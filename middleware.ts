@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { LOCALE_COOKIE, LOCALE_HEADER } from "@/lib/auth/cookies";
-import { clearAuthCookiesOn, resolveEdgeSession } from "@/lib/auth/edge-session";
+import {
+  clearAuthCookiesOn,
+  REFRESH_FAILED_PARAM,
+  REFRESH_ROUTE,
+  resolveEdgeSession,
+} from "@/lib/auth/edge-session";
 
 const locales = ["ar", "en"] as const;
 
@@ -37,7 +42,29 @@ export async function middleware(request: NextRequest) {
   // not be reached, the admin's refresh token is probably still valid, and
   // wiping it would turn a momentary outage into a forced re-login for
   // everyone. See lib/auth/edge-session.ts::EdgeSessionDenialReason.
-  const mayClearCookies = !session.authenticated && session.reason !== "unreachable";
+  //
+  // An expired access token with a refresh cookie is not a denial either:
+  // middleware runs on the Edge runtime and cannot join the Node process's
+  // refresh single-flight, so it hands the navigation to the Node route that
+  // rotates the token (and then redirects straight back here).
+  const needsRefresh = !session.authenticated && session.reason === "refresh_required";
+  const mayClearCookies =
+    !session.authenticated && session.reason !== "unreachable" && !needsRefresh;
+
+  if (needsRefresh) {
+    const isLogin = pathname === `/${locale}/login`;
+    if (!isPublicAuth || (isLogin && !request.nextUrl.searchParams.has(REFRESH_FAILED_PARAM))) {
+      const url = request.nextUrl.clone();
+      url.pathname = REFRESH_ROUTE;
+      url.search = "";
+      // From the login page, a renewed admin goes where login would have sent them.
+      const next = isLogin
+        ? (request.nextUrl.searchParams.get("next") ?? `/${locale}`)
+        : `${pathname}${request.nextUrl.search}`;
+      url.searchParams.set("next", next);
+      return NextResponse.redirect(url);
+    }
+  }
 
   if (!session.authenticated && !isPublicAuth) {
     const url = request.nextUrl.clone();
@@ -52,9 +79,7 @@ export async function middleware(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = `/${locale}`;
     url.search = "";
-    const response = NextResponse.redirect(url);
-    session.attach?.(response);
-    return withLocaleCookie(response, locale);
+    return withLocaleCookie(NextResponse.redirect(url), locale);
   }
 
   // The root layout sits above [locale] and cannot read the route segment,
@@ -66,9 +91,7 @@ export async function middleware(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set(LOCALE_HEADER, locale);
   const response = NextResponse.next({ request: { headers: requestHeaders } });
-  if (session.authenticated) {
-    session.attach?.(response);
-  } else if (mayClearCookies) {
+  if (mayClearCookies) {
     // Public auth pages: drop forged / stale auth cookies.
     clearAuthCookiesOn(response);
   }

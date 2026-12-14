@@ -4,12 +4,15 @@ import {
   backendRequest,
   getBackendUrl,
   logBackendFailure,
+  logBackendResponseFailure,
 } from "@/lib/api/backend-http";
 import { bindingDisabledPayload, isApiBindingEnabled } from "@/lib/api/binding";
 import { ACCESS_COOKIE } from "@/lib/auth/cookies";
 import {
   clearAuthCookies,
-  refreshAccessToken,
+  mayClearSessionAfter,
+  refreshSession,
+  type SessionRefreshResult,
   validateMutationCsrf,
 } from "@/lib/auth/server";
 
@@ -21,6 +24,67 @@ const maxBodyBytes =
   Number.isFinite(configuredMaxBodyBytes) && configuredMaxBodyBytes > 0
     ? configuredMaxBodyBytes
     : 30 * 1024 * 1024;
+
+/**
+ * The response for a refresh that produced no access token. Cookies are
+ * destroyed only when Django refused the token this request carried; a stale
+ * loser of a rotation race or an outage (429/5xx/transport) keeps them, so a
+ * burst of parallel requests can never sign the admin out.
+ */
+async function refreshFailureResponse(
+  result: Extract<SessionRefreshResult, { ok: false }>,
+  operation: string,
+  startedAt: number,
+  requestId: string | null,
+): Promise<NextResponse> {
+  if (mayClearSessionAfter(result)) {
+    await clearAuthCookies();
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Authentication required",
+        code: "UNAUTHENTICATED",
+      },
+      { status: 401, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+  if (result.reason === "superseded") {
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Session was renewed by another request",
+        code: "SESSION_ROTATED",
+      },
+      { status: 401, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+  let status = 503;
+  let code = "refresh_unavailable";
+  if (result.error !== undefined) {
+    ({ status, code } = logBackendFailure(
+      operation,
+      result.error,
+      startedAt,
+      requestId,
+    ));
+  } else {
+    logBackendResponseFailure(
+      operation,
+      result.status ?? 503,
+      startedAt,
+      requestId,
+    );
+    if (result.status === 429) code = "refresh_throttled";
+  }
+  return NextResponse.json(
+    {
+      success: false,
+      message: "Upstream service is temporarily unavailable",
+      code,
+    },
+    { status, headers: { "Cache-Control": "no-store" } },
+  );
+}
 
 async function proxy(
   request: NextRequest,
@@ -97,37 +161,21 @@ async function proxy(
   const requestId = request.headers.get("x-request-id");
   const store = await cookies();
   let access = store.get(ACCESS_COOKIE)?.value ?? null;
-  try {
-    // This refresh performs an upstream request. Classify it just like the
-    // later proxied request instead of allowing a connect/timeout/TLS error
-    // to become an unhandled Next.js 500.
-    if (!access) access = await refreshAccessToken();
-  } catch (error) {
-    const { status, code } = logBackendFailure(
-      `bff/${safePath}/refresh`,
-      error,
-      startedAt,
-      requestId,
-    );
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Upstream service is temporarily unavailable",
-        code,
-      },
-      { status, headers: { "Cache-Control": "no-store" } },
-    );
-  }
+  let renewedThisRequest = false;
   if (!access) {
-    await clearAuthCookies();
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Authentication required",
-        code: "UNAUTHENTICATED",
-      },
-      { status: 401 },
-    );
+    // refreshSession() never throws: transport failures come back classified
+    // as `unavailable` instead of escaping as an unhandled Next.js 500.
+    const refreshed = await refreshSession();
+    if (!refreshed.ok) {
+      return refreshFailureResponse(
+        refreshed,
+        `bff/${safePath}/refresh`,
+        startedAt,
+        requestId,
+      );
+    }
+    access = refreshed.access;
+    renewedThisRequest = true;
   }
 
   const forward = async (token: string) => {
@@ -155,14 +203,7 @@ async function proxy(
     });
   };
 
-  let response: Awaited<ReturnType<typeof forward>>;
-  try {
-    response = await forward(access);
-    if (response.status === 401) {
-      const renewed = await refreshAccessToken();
-      if (renewed) response = await forward(renewed);
-    }
-  } catch (error) {
+  const forwardFailure = (error: unknown) => {
     const { status, code } = logBackendFailure(
       `bff/${safePath}`,
       error,
@@ -177,8 +218,34 @@ async function proxy(
       },
       { status, headers: { "Cache-Control": "no-store" } },
     );
+  };
+
+  let response: Awaited<ReturnType<typeof forward>>;
+  try {
+    response = await forward(access);
+  } catch (error) {
+    return forwardFailure(error);
   }
-  if (response.status === 401) await clearAuthCookies();
+  if (response.status === 401 && !renewedThisRequest) {
+    // The access cookie was stale (expired early, or rotated elsewhere).
+    const refreshed = await refreshSession();
+    if (!refreshed.ok) {
+      return refreshFailureResponse(
+        refreshed,
+        `bff/${safePath}/refresh`,
+        startedAt,
+        requestId,
+      );
+    }
+    try {
+      response = await forward(refreshed.access);
+    } catch (error) {
+      return forwardFailure(error);
+    }
+  }
+  // A 401 on a freshly minted access token is passed through as-is, without
+  // destroying cookies: only the refresh endpoint's 400/401 proves the
+  // session itself is dead (see refreshFailureResponse).
 
   const responseBody =
     response.data instanceof ArrayBuffer ? response.data : new Uint8Array();

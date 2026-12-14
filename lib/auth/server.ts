@@ -1,7 +1,7 @@
 import "server-only";
 
 import { cookies, headers } from "next/headers";
-import { BackendResponseError, backendJson } from "@/lib/api/backend-http";
+import { backendJson } from "@/lib/api/backend-http";
 import { isApiBindingEnabled } from "@/lib/api/binding";
 import {
   ACCESS_COOKIE,
@@ -10,6 +10,11 @@ import {
   REFRESH_COOKIE,
   REFRESH_COOKIE_MAX_AGE_SECONDS,
 } from "@/lib/auth/cookies";
+import {
+  coordinateRefresh,
+  type RefreshPair,
+  type UpstreamRefreshOutcome,
+} from "@/lib/auth/refresh-coordinator";
 
 export { getBackendUrl } from "@/lib/api/backend-http";
 
@@ -55,27 +60,14 @@ export async function clearAuthCookies(): Promise<void> {
   }
 }
 
-export async function refreshAccessToken(): Promise<string | null> {
-  const store = await cookies();
-  const refresh = store.get(REFRESH_COOKIE)?.value;
-  if (!refresh) return null;
-
-  // Binding paused: never invent or prolong offline tokens.
-  if (!isApiBindingEnabled()) {
-    return null;
-  }
-
-  const response = await backendJson<Record<string, unknown>>("auth/refresh/", {
-    method: "POST",
-    data: { refresh },
-  });
-  if (response.status >= 500) {
-    throw new BackendResponseError(response.status);
-  }
-  if (response.status < 200 || response.status >= 300) return null;
-  const payload = (
-    response.data && typeof response.data === "object" ? response.data : {}
-  ) as Record<string, unknown>;
+function parseRefreshPair(
+  body: unknown,
+  sentRefresh: string,
+): RefreshPair | null {
+  const payload = (body && typeof body === "object" ? body : {}) as Record<
+    string,
+    unknown
+  >;
   const data = (
     payload.data && typeof payload.data === "object" ? payload.data : payload
   ) as Record<string, unknown>;
@@ -85,19 +77,111 @@ export async function refreshAccessToken(): Promise<string | null> {
       : typeof data.access_token === "string"
         ? data.access_token
         : null;
-  const nextRefresh = typeof data.refresh === "string" ? data.refresh : refresh;
   if (!access) return null;
-  store.set(ACCESS_COOKIE, access, {
-    ...cookieOptions(true),
-    maxAge: ACCESS_COOKIE_MAX_AGE_SECONDS,
-  });
-  if (nextRefresh !== refresh) {
-    store.set(REFRESH_COOKIE, nextRefresh, {
-      ...cookieOptions(true),
-      maxAge: REFRESH_COOKIE_MAX_AGE_SECONDS,
-    });
+  const refresh =
+    typeof data.refresh === "string"
+      ? data.refresh
+      : typeof data.refresh_token === "string"
+        ? data.refresh_token
+        : sentRefresh;
+  return { access, refresh };
+}
+
+/**
+ * The single upstream refresh call. Only Django refusing the token (400/401)
+ * counts as a rejection; 429, any other 4xx, 5xx, a transport error or a
+ * malformed success body says nothing about the token and is `unavailable`.
+ */
+async function performUpstreamRefresh(
+  refresh: string,
+): Promise<UpstreamRefreshOutcome> {
+  try {
+    const response = await backendJson<Record<string, unknown>>(
+      "auth/refresh/",
+      { method: "POST", data: { refresh } },
+    );
+    if (response.status === 400 || response.status === 401) {
+      return { kind: "rejected", status: response.status };
+    }
+    if (response.status < 200 || response.status >= 300) {
+      return { kind: "unavailable", status: response.status };
+    }
+    const pair = parseRefreshPair(response.data, refresh);
+    return pair
+      ? { kind: "ok", pair }
+      : { kind: "unavailable", status: response.status };
+  } catch (error) {
+    return { kind: "unavailable", status: null, error };
   }
-  return access;
+}
+
+export type SessionRefreshResult =
+  | { ok: true; access: string }
+  | {
+      ok: false;
+      /**
+       * - `missing`     no refresh cookie (or binding paused): nothing to renew.
+       * - `rejected`    Django refused the refresh token (400/401).
+       * - `superseded`  this token was already rotated; the request is a stale
+       *                 loser and the browser holds (or held) the newer pair.
+       * - `unavailable` no verdict (429/5xx/transport/malformed).
+       */
+      reason: "missing" | "rejected" | "superseded" | "unavailable";
+      status?: number | null;
+      error?: unknown;
+    };
+
+/**
+ * Renews the access token from the refresh cookie through the process-wide
+ * single-flight (lib/auth/refresh-coordinator.ts) and writes the rotated
+ * cookies onto this request's response. Never clears cookies itself: use
+ * mayClearSessionAfter() to decide.
+ */
+export async function refreshSession(): Promise<SessionRefreshResult> {
+  const store = await cookies();
+  const refresh = store.get(REFRESH_COOKIE)?.value;
+  if (!refresh) return { ok: false, reason: "missing" };
+
+  // Binding paused: never invent or prolong offline tokens.
+  if (!isApiBindingEnabled()) return { ok: false, reason: "missing" };
+
+  const outcome = await coordinateRefresh(refresh, performUpstreamRefresh);
+  switch (outcome.kind) {
+    case "ok": {
+      const { access, refresh: nextRefresh } = outcome.pair;
+      store.set(ACCESS_COOKIE, access, {
+        ...cookieOptions(true),
+        maxAge: ACCESS_COOKIE_MAX_AGE_SECONDS,
+      });
+      if (nextRefresh !== refresh) {
+        store.set(REFRESH_COOKIE, nextRefresh, {
+          ...cookieOptions(true),
+          maxAge: REFRESH_COOKIE_MAX_AGE_SECONDS,
+        });
+      }
+      return { ok: true, access };
+    }
+    case "rejected":
+      return { ok: false, reason: "rejected", status: outcome.status };
+    case "superseded":
+      return { ok: false, reason: "superseded" };
+    case "unavailable":
+      return {
+        ok: false,
+        reason: "unavailable",
+        status: outcome.status,
+        error: outcome.error,
+      };
+  }
+}
+
+/**
+ * Whether a failed refresh proves the session is dead, so the auth cookies
+ * may be destroyed. Only an explicit 400/401 from Django on the token this
+ * request actually carried qualifies; a stale loser or an outage never does.
+ */
+export function mayClearSessionAfter(result: SessionRefreshResult): boolean {
+  return !result.ok && (result.reason === "missing" || result.reason === "rejected");
 }
 
 export async function validateMutationCsrf(request: Request): Promise<boolean> {
