@@ -47,28 +47,30 @@ function safeNext(raw: string | null): { path: string; locale: "ar" | "en" } {
   return { path, locale: match[1] as "ar" | "en" };
 }
 
-function redirectTo(request: NextRequest, pathWithSearch: string): NextResponse {
-  const url = request.nextUrl.clone();
+/**
+ * A same-origin redirect with a relative Location (RFC 9110 §10.2.2).
+ *
+ * Never built from request.nextUrl: behind the gateway the standalone server
+ * sees its own bind address there (https://0.0.0.0:3000 in production), not
+ * the public host, and an absolute redirect would send the browser to it.
+ * The browser resolves a relative Location against the URL it requested.
+ */
+function redirectTo(pathWithSearch: string): NextResponse {
   const target = new URL(pathWithSearch, "http://dashboard.invalid");
-  url.pathname = target.pathname;
-  url.search = target.search;
-  return NextResponse.redirect(url, {
+  return new NextResponse(null, {
     status: 303,
-    headers: AUTH_NO_STORE_HEADERS,
+    headers: { ...AUTH_NO_STORE_HEADERS, Location: `${target.pathname}${target.search}` },
   });
 }
 
-function toLogin(
-  request: NextRequest,
-  next: { path: string; locale: "ar" | "en" },
-): NextResponse {
+function toLogin(next: { path: string; locale: "ar" | "en" }): NextResponse {
   const params = new URLSearchParams({ next: next.path, [REFRESH_FAILED_PARAM]: "1" });
-  return redirectTo(request, `/${next.locale}/login?${params.toString()}`);
+  return redirectTo(`/${next.locale}/login?${params.toString()}`);
 }
 
 export async function GET(request: NextRequest) {
   const next = safeNext(request.nextUrl.searchParams.get("next"));
-  if (!isApiBindingEnabled()) return toLogin(request, next);
+  if (!isApiBindingEnabled()) return toLogin(next);
 
   const startedAt = Date.now();
   const requestId = request.headers.get("x-request-id");
@@ -78,7 +80,7 @@ export async function GET(request: NextRequest) {
       logBackendFailure("auth/refresh", refreshed.error, startedAt, requestId);
     }
     if (mayClearSessionAfter(refreshed)) await clearAuthCookies();
-    return toLogin(request, next);
+    return toLogin(next);
   }
 
   try {
@@ -89,11 +91,11 @@ export async function GET(request: NextRequest) {
       },
     });
     if (adminCheck.status >= 200 && adminCheck.status < 300) {
-      return redirectTo(request, next.path);
+      return redirectTo(next.path);
     }
     if (adminCheck.status === 403) await clearAuthCookies();
   } catch (error) {
     logBackendFailure("auth/refresh-admin-check", error, startedAt, requestId);
   }
-  return toLogin(request, next);
+  return toLogin(next);
 }

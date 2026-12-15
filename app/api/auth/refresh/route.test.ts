@@ -30,7 +30,13 @@ const call = (next: string | null) =>
     ),
   );
 
-const location = (response: Response) => new URL(response.headers.get("location")!);
+// The Location must be relative, so the browser resolves it against the
+// public URL it requested; parse it against that URL like a browser would.
+const location = (response: Response) => {
+  const value = response.headers.get("location")!;
+  expect(value.startsWith("/") && !value.startsWith("//")).toBe(true);
+  return new URL(value, "https://dashboard.baraqapp.com");
+};
 
 describe("GET /api/auth/refresh (page-navigation renewal)", () => {
   beforeEach(() => {
@@ -52,6 +58,25 @@ describe("GET /api/auth/refresh (page-navigation renewal)", () => {
       expect.objectContaining({ headers: expect.objectContaining({ Authorization: "Bearer access-2" }) }),
     );
     expect(mocks.clearAuthCookies).not.toHaveBeenCalled();
+  });
+
+  it("redirects relative to the public host even when the server only knows its bind address", async () => {
+    // Production: the standalone server behind Caddy sees https://0.0.0.0:3000
+    // in request.nextUrl. 59591aa built the redirect from it and was rolled back.
+    const response = await GET(
+      new NextRequest("https://0.0.0.0:3000/api/auth/refresh?next=%2Far%2Fsystem", {
+        headers: { host: "dashboard.baraqapp.com", "x-forwarded-proto": "https" },
+      }),
+    );
+    const raw = response.headers.get("location")!;
+    expect(raw).toBe("/ar/system");
+    expect(raw).not.toContain("0.0.0.0");
+
+    mocks.refreshSession.mockResolvedValue({ ok: false, reason: "rejected" });
+    const failed = await GET(
+      new NextRequest("https://0.0.0.0:3000/api/auth/refresh?next=%2Far%2Fusers"),
+    );
+    expect(failed.headers.get("location")).toBe("/ar/login?next=%2Far%2Fusers&refresh_failed=1");
   });
 
   it.each([
