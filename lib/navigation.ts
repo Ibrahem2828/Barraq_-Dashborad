@@ -20,6 +20,8 @@ export interface NavItem {
  */
 export const navigation: NavItem[] = [
   { key: "overview", href: "", icon: "grid", permission: "dashboard.view", section: "dashboard" },
+  { key: "insights", href: "/analytics", icon: "grid", permission: "analytics.view", section: "analytics" },
+  { key: "aiUsage", href: "/ai-usage", icon: "spark", permission: "analytics.view", section: "analytics" },
   { key: "users", href: "/users", icon: "users", permission: "users.view", section: "users" },
   { key: "studentPerformance", href: "/student-performance", icon: "quiz", permission: "students.view", section: "students" },
   { key: "organizations", href: "/organizations", icon: "shield", permission: "organizations.view", section: "organizations" },
@@ -58,7 +60,7 @@ export const navigationGroups: Array<{
   labelKey: "navHome" | "navAccounts" | "navOrganizations" | "navAccess" | "navContent" | "navLearning" | "navAi" | "navOps" | "navSystem";
   keys: Array<NavItem["key"]>;
 }> = [
-  { id: "home", labelKey: "navHome", keys: ["overview"] },
+  { id: "home", labelKey: "navHome", keys: ["overview", "insights"] },
   { id: "accounts", labelKey: "navAccounts", keys: ["users", "admins"] },
   {
     id: "organizations",
@@ -68,7 +70,7 @@ export const navigationGroups: Array<{
   { id: "access", labelKey: "navAccess", keys: ["roles"] },
   { id: "content", labelKey: "navContent", keys: ["education", "sources", "classLibrary"] },
   { id: "learning", labelKey: "navLearning", keys: ["studyPlans", "quizzes"] },
-  { id: "ai", labelKey: "navAi", keys: ["aiJobs", "aiFeedback", "aiResults"] },
+  { id: "ai", labelKey: "navAi", keys: ["aiUsage", "aiJobs", "aiFeedback", "aiResults"] },
   { id: "ops", labelKey: "navOps", keys: ["subscriptions", "support", "auditLogs"] },
   { id: "system", labelKey: "navSystem", keys: ["system"] }
 ];

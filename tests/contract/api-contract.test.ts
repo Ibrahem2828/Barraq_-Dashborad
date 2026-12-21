@@ -51,6 +51,9 @@ const collectionPaths: Array<[string, string]> = [
 ];
 
 const actionPaths: Array<[string, string]> = [
+  ["student profile", endpoints.admin.insightStudents + SAMPLE_ID + "/profile/"],
+  ["payment decision", endpoints.admin.payments + SAMPLE_ID + "/decision/"],
+  ["private preview", endpoints.admin.payments + SAMPLE_ID + "/receipt/"],
   ["userActionEndpoint(activate)", userActionEndpoint(SAMPLE_ID, "activate")],
   ["userActionEndpoint(suspend)", userActionEndpoint(SAMPLE_ID, "suspend")],
   [

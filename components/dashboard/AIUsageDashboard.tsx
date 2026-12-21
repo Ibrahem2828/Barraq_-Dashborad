@@ -40,14 +40,6 @@ interface UsageSummary {
   by_character: CharacterUsage[];
 }
 
-const emptySummary: UsageSummary = {
-  range_days: 30,
-  totals: { job_count: 0, completed_count: 0, input_tokens: 0, output_tokens: 0, total_tokens: 0, cost_usd: 0 },
-  month_to_date: { year_month: "", job_count: 0, cost_usd: 0 },
-  daily: [],
-  by_character: []
-};
-
 const characterLabels: Record<string, string> = {
   fahes: "فاحص",
   khota: "خُطى",
@@ -57,13 +49,12 @@ const characterLabels: Record<string, string> = {
 };
 
 function normalize(payload: Partial<UsageSummary> | null | undefined): UsageSummary {
-  return {
-    range_days: Number(payload?.range_days ?? emptySummary.range_days),
-    totals: { ...emptySummary.totals, ...(payload?.totals ?? {}) },
-    month_to_date: { ...emptySummary.month_to_date, ...(payload?.month_to_date ?? {}) },
-    daily: Array.isArray(payload?.daily) ? payload.daily : [],
-    by_character: Array.isArray(payload?.by_character) ? payload.by_character : []
-  };
+  if (!payload?.totals || !payload.month_to_date || !Array.isArray(payload.daily) ||
+    !Array.isArray(payload.by_character) || !Number.isInteger(payload.range_days) ||
+    ![payload.totals.job_count, payload.totals.completed_count, payload.totals.total_tokens].every(Number.isSafeInteger)) {
+    throw Error("Incomplete usage report");
+  }
+  return payload as UsageSummary;
 }
 
 export function AIUsageDashboard() {
@@ -107,18 +98,18 @@ export function AIUsageDashboard() {
     );
   }
 
-  if (error) {
+  if (error || !result.data) {
     return (
       <>
         <PageHeader title={dictionary.aiUsage} description={dictionary.aiUsageDesc} />
-        <ErrorState message={error} onRetry={reload} />
+        <ErrorState message={dictionary.loadFailed} onRetry={reload} />
       </>
     );
   }
 
-  const safe = result.data ?? emptySummary;
-  const formatUsd = (value: number) => `$${value.toLocaleString(numberLocale, { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
-  const maxDailyCost = Math.max(1e-9, ...safe.daily.map((point) => point.cost_usd));
+  const safe = result.data;
+  const formatUsd = (value: number) => Number(value)>0 && Number.isFinite(Number(value)) ? "$"+Number(value).toLocaleString(numberLocale,{ minimumFractionDigits:2, maximumFractionDigits:6 }) : "—";
+  const maxDailyCost = Math.max(1e-9, ...safe.daily.map((point) => Number(point.cost_usd)||0));
   const hasData = safe.totals.job_count > 0;
 
   return (
@@ -135,7 +126,7 @@ export function AIUsageDashboard() {
         </div>
         <div>
           <span>{dictionary.aiUsageTotalTokens}</span>
-          <strong>{safe.totals.total_tokens.toLocaleString(numberLocale)}</strong>
+          <strong>{safe.totals.total_tokens>0?safe.totals.total_tokens.toLocaleString(numberLocale):"—"}</strong>
         </div>
         <div>
           <span>{dictionary.aiUsageCompletedJobs}</span>
@@ -157,7 +148,7 @@ export function AIUsageDashboard() {
             <div className="ai-usage-bars" role="img" aria-label={dictionary.aiUsageDailyTrend}>
               {safe.daily.map((point) => (
                 <div key={point.date} className="ai-usage-bar-col" title={`${point.date}: ${formatUsd(point.cost_usd)}`}>
-                  <div className="ai-usage-bar" style={{ height: `${Math.max(2, (point.cost_usd / maxDailyCost) * 100)}%` }} />
+                  <div className="ai-usage-bar" style={{ height: `${point.cost_usd>0 ? Math.max(2, (point.cost_usd / maxDailyCost) * 100) : 0}%` }} />
                 </div>
               ))}
             </div>
