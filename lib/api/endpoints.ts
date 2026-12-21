@@ -2,6 +2,10 @@ export const endpoints = {
   admin: {
     me: "admin/me/",
     overview: "admin/overview/",
+    insights: "admin/insights/",
+    insightStudents: "admin/insights/students/",
+    payments: "admin/payments/",
+    paymentExport: "admin/payments/export/",
     health: "admin/system/health/",
     users: "admin/users/",
     admins: "admin/admin-users/",

@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { useAdmin } from "@/components/providers/AdminProvider";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, type CSSProperties } from "react";
 import { Badge } from "@/components/ui/Badge";
@@ -16,7 +18,8 @@ import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
 import { dashboardKeys } from "@/lib/query/keys";
 import type { Overview } from "@/types/api";
 
-function Ring({ value, label }: { value: number; label: string }) {
+function Ring({ value, label }: { value: number | null; label: string }) {
+  if (value==null || !Number.isFinite(value)) return <div><strong>—</strong><p>{label}</p></div>;
   const safe = Math.min(100, Math.max(0, value));
   return (
     <div className="ring" style={{ "--ring-value": `${safe * 3.6}deg` } as CSSProperties}>
@@ -30,6 +33,7 @@ function Ring({ value, label }: { value: number; label: string }) {
 
 export function OverviewDashboard() {
   const dictionary = useDictionary();
+  const { can } = useAdmin();
   const locale = useLocale();
   const numberLocale = locale === "en" ? "en-US" : "ar-SY";
   const queryClient = useQueryClient();
@@ -79,9 +83,9 @@ export function OverviewDashboard() {
     );
   }
 
-  const completionRate = data.ai_jobs_count ? (data.ai_jobs_completed_count / data.ai_jobs_count) * 100 : 0;
-  const failureRate = data.ai_jobs_count ? (data.ai_jobs_failed_count / data.ai_jobs_count) * 100 : 0;
-  const activeRate = data.subscriptions_count ? ((data.active_subscriptions_count ?? 0) / data.subscriptions_count) * 100 : 0;
+  const completionRate = data.ai_jobs_count ? (data.ai_jobs_completed_count / data.ai_jobs_count) * 100 : null;
+  const failureRate = data.ai_jobs_count ? (data.ai_jobs_failed_count / data.ai_jobs_count) * 100 : null;
+  const activeRate = data.subscriptions_count && data.active_subscriptions_count != null ? (data.active_subscriptions_count / data.subscriptions_count) * 100 : null;
   const maxPlan = Math.max(1, ...data.subscriptions_by_plan.map((item) => item.count));
 
   return (
@@ -90,10 +94,13 @@ export function OverviewDashboard() {
         title={dictionary.commandCenterTitle}
         description={dictionary.commandCenterDesc}
         actions={
+          <>
+          {can("analytics.view") && <Link className="button button--primary button--md" href={"/"+locale+"/analytics"}>{dictionary.insights}</Link>}
           <Button variant="secondary" onClick={reload}>
             <Icon name="refresh" />
             {dictionary.refreshData}
           </Button>
+          </>
         }
       />
       <div className="metrics-grid">
@@ -127,7 +134,7 @@ export function OverviewDashboard() {
         />
         <MetricCard
           title={dictionary.metricSubscriptions}
-          value={data.active_subscriptions_count ?? 0}
+          value={data.active_subscriptions_count ?? "—"}
           detail={`${data.subscriptions_count} ${dictionary.metricSubscriptionsDetail}`}
           icon="credit"
           tone="gold"
@@ -154,8 +161,8 @@ export function OverviewDashboard() {
           </header>
           <div className="ai-performance">
             <Ring value={completionRate} label={dictionary.successRate} />
-            <Ring value={100 - failureRate} label={dictionary.executionSafety} />
-            <Ring value={((data.ai_average_rating ?? 0) / 5) * 100} label={dictionary.userSatisfaction} />
+            <Ring value={failureRate} label={locale==="ar"?"نسبة الإخفاق":"Failure rate"} />
+            <div><strong>{data.ai_average_rating==null ? "—" : data.ai_average_rating.toLocaleString(numberLocale,{maximumFractionDigits:2})+" / 5"}</strong><p>{dictionary.avgSatisfaction}</p></div>
             <div className="ai-stats">
               <div>
                 <span>{dictionary.completedLabel}</span>
@@ -215,7 +222,7 @@ export function OverviewDashboard() {
               <h2>{dictionary.subscriptionsTitle}</h2>
             </div>
             <strong>
-              {activeRate.toFixed(0)}% {dictionary.activePercent}
+              {activeRate==null ? "—" : activeRate.toFixed(0)+"%"} {dictionary.activePercent}
             </strong>
           </header>
           <div className="bar-chart">

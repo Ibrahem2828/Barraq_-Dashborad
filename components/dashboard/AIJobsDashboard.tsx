@@ -35,19 +35,17 @@ const jobStatuses = [
   "submitted",
   "processing",
   "validating",
+  "output_ready",
+  "materializing",
   "completed",
   "failed",
   "canceled"
 ] as const;
 
 function normalizeMetrics(payload: Partial<Metrics> | null | undefined): Metrics {
-  return {
-    total: Number(payload?.total ?? 0),
-    by_status: Array.isArray(payload?.by_status) ? payload.by_status : [],
-    by_character: Array.isArray(payload?.by_character) ? payload.by_character : [],
-    feedback_count: Number(payload?.feedback_count ?? 0),
-    average_rating: typeof payload?.average_rating === "number" ? payload.average_rating : null
-  };
+  if (!payload || !Number.isSafeInteger(payload.total) || !Number.isSafeInteger(payload.feedback_count) ||
+      !Array.isArray(payload.by_character) || !Array.isArray(payload.by_status)) throw Error("Incomplete job metrics");
+  return payload as Metrics;
 }
 
 /** Product character names stay brand-fixed. */
@@ -126,7 +124,7 @@ export function AIJobsDashboard() {
             <Image src={character.image} alt={character.name} width={92} height={92} />
             <div>
               <span>{character.name}</span>
-              <strong>{(counts.get(character.id) ?? 0).toLocaleString(numberLocale)}</strong>
+              <strong>{metrics ? (counts.get(character.id) ?? 0).toLocaleString(numberLocale) : "—"}</strong>
               <small>{dictionary.recordedJobs}</small>
             </div>
           </Card>

@@ -1,5 +1,7 @@
 "use client";
 
+import { useAdmin } from "@/components/providers/AdminProvider";
+import { Payments } from "@/components/data/Payments";
 import { TabbedResources } from "@/components/data/TabbedResources";
 import type { FormField } from "@/components/data/ResourceFormModal";
 import { endpoints } from "@/lib/api/endpoints";
@@ -7,6 +9,7 @@ import { useDictionary } from "@/lib/i18n/useDictionary";
 
 export default function SubscriptionsPage() {
   const dictionary = useDictionary();
+  const { can } = useAdmin();
 
   const planFields: FormField[] = [
     { key: "code", label: dictionary.colCode, required: true },
@@ -32,6 +35,8 @@ export default function SubscriptionsPage() {
   ];
 
   return (
+    <>
+    <Payments />
     <TabbedResources
       tabs={[
         {
@@ -40,8 +45,9 @@ export default function SubscriptionsPage() {
           title: dictionary.plansTitle,
           description: dictionary.plansDesc,
           endpoint: endpoints.admin.subscriptionPlans,
-          createConfig: { title: dictionary.createPlan, fields: planFields },
+          createConfig: can("subscription_plans.create") ? { title: dictionary.createPlan, fields: planFields } : undefined,
           editConfig: {
+            allow: () => can("subscription_plans.update"),
             title: dictionary.editPlan,
             fields: planFields,
             fromRow: (row) => ({
@@ -56,7 +62,7 @@ export default function SubscriptionsPage() {
               is_public: Boolean(row.is_public ?? true)
             })
           },
-          allowDelete: true,
+          allowDelete: can("subscription_plans.delete"),
           deleteConfirm: dictionary.deletePlanConfirm,
           mutationToasts: {
             createSuccess: dictionary.planCreated,
@@ -91,6 +97,7 @@ export default function SubscriptionsPage() {
           description: dictionary.userSubsDesc,
           endpoint: endpoints.admin.userSubscriptions,
           editConfig: {
+            allow: () => can("subscriptions.update"),
             title: dictionary.editUserSubscription,
             fields: [
               { key: "plan_code", label: dictionary.colCode, placeholder: dictionary.changeSubscriptionPrompt },
@@ -161,5 +168,6 @@ export default function SubscriptionsPage() {
         }
       ]}
     />
+    </>
   );
 }
