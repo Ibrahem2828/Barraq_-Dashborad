@@ -8,8 +8,15 @@ name: CI
 on:
   push:
     branches: [main, "release/**", "audit/**"]
+  # No base-branch filter on purpose. With `branches: [main, "release/**"]`
+  # here, a pull request into an integration branch -- v1/**, fix/**, and
+  # whatever the next one is called -- never triggered this workflow at all.
+  # Not "pending": GitHub did not queue a run, so the PR showed 0 checks and
+  # read as green, which is the same gap this file's header describes, one
+  # level further in. Every pull request now runs it, whatever it targets;
+  # the push filter above stays narrow so a branch that already has an open
+  # PR is not built twice.
   pull_request:
-    branches: [main, "release/**"]
 
 permissions:
   contents: read

@@ -15,6 +15,7 @@ import { endpoints } from "@/lib/api/endpoints";
 import { canMutatePlatform } from "@/lib/auth/overview-scope";
 import { useLocale, useDictionary } from "@/lib/i18n/useDictionary";
 import { checkedReport, checkedProfile, fraction, validPeriod, type Period, type Insights, type Directory, type Student } from "./insightModel";
+import { AR_LOCALE_TAG, EN_LOCALE_TAG } from "@/lib/i18n/formats";
 
 const words:Record<string,[string,string]> = {
   created:["جديدة","Created"],submitted:["أُرسلت","Submitted"],queued:["في الانتظار","Queued"],
@@ -36,7 +37,7 @@ function useLabels() {
   const locale=useLocale();
   const t=(ar:string,en:string)=>locale==="ar"?ar:en;
   const na=t("غير متاح","Unavailable");
-  const tag=t("ar-SY","en-US");
+  const tag=t(AR_LOCALE_TAG, EN_LOCALE_TAG);
   const n=(v:number|null|undefined)=>typeof v==="number"&&Number.isFinite(v)?v.toLocaleString(tag,{maximumFractionDigits:2}):na;
   const date=(v:string|null,zone:string)=>v?new Date(v).toLocaleString(tag,{timeZone:zone,dateStyle:"medium",timeStyle:"short"}):na;
   const word=(v:string)=>Object.hasOwn(words,v)?words[v][locale==="ar"?0:1]:na;

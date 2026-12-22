@@ -60,7 +60,7 @@
   --sb-link-hover-border: color-mix(in srgb, var(--purple) 10%, var(--border));
   --sb-link-focus-bg: color-mix(in srgb, var(--purple) 8%, var(--surface));
   --sb-active-bg: color-mix(in srgb, var(--purple) 10%, var(--surface));
-  --sb-active-color: var(--purple);
+  --sb-active-color: var(--purple-text);
   --sb-active-border: color-mix(in srgb, var(--purple) 18%, var(--border));
   --sb-active-shadow: 0 6px 16px rgba(123, 46, 232, 0.1);
   --sb-icon-bg: var(--surface-2);
@@ -501,7 +501,7 @@
   align-items: center;
   gap: 10px;
   padding-inline: 8px 10px;
-  border: 1px solid color-mix(in srgb, var(--border) 92%, transparent);
+  border: 1px solid var(--field-border);
   border-radius: 14px;
   background: color-mix(in srgb, var(--surface-2) 88%, var(--surface));
   color: var(--text-soft);
@@ -515,7 +515,7 @@
 }
 
 .topbar__search:hover {
-  border-color: color-mix(in srgb, var(--purple) 22%, var(--border));
+  border-color: color-mix(in srgb, var(--purple) 22%, var(--field-border-hover));
   background: var(--surface);
 }
 
@@ -533,7 +533,7 @@
   place-items: center;
   border-radius: 10px;
   background: linear-gradient(160deg, color-mix(in srgb, var(--purple) 14%, transparent), color-mix(in srgb, var(--blue) 8%, transparent));
-  color: var(--purple);
+  color: var(--purple-text);
   border: 1px solid color-mix(in srgb, var(--purple) 12%, transparent);
 }
 
@@ -699,7 +699,7 @@
   padding: 2px 6px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--purple) 10%, transparent);
-  color: var(--purple);
+  color: var(--purple-text);
   font-weight: var(--fw-extrabold);
   letter-spacing: 0.01em;
   border: 1px solid color-mix(in srgb, var(--purple) 12%, transparent);

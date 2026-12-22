@@ -13,6 +13,7 @@ import { organizationActionEndpoint } from "@/lib/api/endpoints";
 import { isUnauthorizedError } from "@/lib/auth/session-expired";
 import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
 import type { AdminScope } from "@/types/api";
+import { localeTagFor } from "@/lib/i18n/formats";
 
 interface OrganizationCounts {
   active_students: number;
@@ -37,7 +38,7 @@ interface OrganizationCounts {
 export function OrganizationOverview({ organizations }: { organizations: AdminScope[] }) {
   const dictionary = useDictionary();
   const locale = useLocale();
-  const numberLocale = locale === "en" ? "en-US" : "ar-SY";
+  const numberLocale = localeTagFor(locale);
 
   const options = organizations
     .map((scope) => scope.organization)

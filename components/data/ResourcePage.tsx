@@ -24,6 +24,7 @@ import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { toast } from "@/lib/ui/toast";
 import type { AnyRecord, Locale } from "@/types/api";
+import { localeTagFor } from "@/lib/i18n/formats";
 
 export interface Column {
   key: string;
@@ -111,7 +112,7 @@ function valueAt(row: AnyRecord, key: string): unknown {
 }
 
 function localeTag(locale: Locale) {
-  return locale === "en" ? "en-US" : "ar-SY";
+  return localeTagFor(locale);
 }
 
 function formatValue(

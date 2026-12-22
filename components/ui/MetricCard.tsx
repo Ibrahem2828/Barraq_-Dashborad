@@ -1,5 +1,6 @@
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
+import { AR_LOCALE_TAG } from "@/lib/i18n/formats";
 
 type MetricTone = "purple" | "green" | "blue" | "pink" | "gold" | "red";
 type MetricIcon = "users" | "file" | "quiz" | "spark" | "credit" | "support";
@@ -24,7 +25,7 @@ export function MetricCard({
       </div>
       <div>
         <span>{title}</span>
-        <strong>{typeof value === "number" ? value.toLocaleString("ar-SY") : value}</strong>
+        <strong>{typeof value === "number" ? value.toLocaleString(AR_LOCALE_TAG) : value}</strong>
         <small>{detail}</small>
       </div>
     </Card>

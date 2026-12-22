@@ -306,7 +306,7 @@
 
 .login-form__header > div { display: grid; gap: 3px; min-width: 0; }
 .login-form__header span {
-  color: var(--purple);
+  color: var(--purple-text);
   font-size: 0.625rem;
   font-weight: var(--fw-extrabold);
   letter-spacing: 0.08em;
