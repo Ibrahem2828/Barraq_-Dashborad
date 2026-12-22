@@ -2,6 +2,7 @@
 
 import { useAdmin } from "@/components/providers/AdminProvider";
 import { Payments } from "@/components/data/Payments";
+import { TokenSettings } from "@/components/data/TokenSettings";
 import { TabbedResources } from "@/components/data/TabbedResources";
 import type { FormField } from "@/components/data/ResourceFormModal";
 import { endpoints } from "@/lib/api/endpoints";
@@ -36,6 +37,7 @@ export default function SubscriptionsPage() {
 
   return (
     <>
+    <TokenSettings />
     <Payments />
     <TabbedResources
       tabs={[
