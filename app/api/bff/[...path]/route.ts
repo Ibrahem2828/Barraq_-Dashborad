@@ -17,13 +17,15 @@ import {
 } from "@/lib/auth/server";
 
 const allowedMethods = new Set(["GET", "POST", "PATCH", "PUT", "DELETE"]);
+// 55 MB: room for the backend's 50 MB file ceiling plus multipart framing
+// (class library uploads). Production also sets BFF_MAX_BODY_BYTES.
 const configuredMaxBodyBytes = Number(
-  process.env.BFF_MAX_BODY_BYTES ?? 30 * 1024 * 1024,
+  process.env.BFF_MAX_BODY_BYTES ?? 55 * 1024 * 1024,
 );
 const maxBodyBytes =
   Number.isFinite(configuredMaxBodyBytes) && configuredMaxBodyBytes > 0
     ? configuredMaxBodyBytes
-    : 30 * 1024 * 1024;
+    : 55 * 1024 * 1024;
 
 /**
  * The response for a refresh that produced no access token. Cookies are

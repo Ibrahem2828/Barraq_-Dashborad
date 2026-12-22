@@ -4,6 +4,7 @@ const statusTone: Record<string, string> = {
   healthy: "success",
   resolved: "success",
   ready: "success",
+  pending: "warning",
   pinned: "info",
   created: "warning",
   queued: "warning",

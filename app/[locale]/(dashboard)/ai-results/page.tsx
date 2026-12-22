@@ -39,9 +39,7 @@ export default function AIResultsPage() {
           columns: [
             { key: "id", label: "#", type: "number" },
             { key: "title", label: dictionary.colTitle, mobile: "title" },
-            { key: "overall_score", label: dictionary.classQuizScore },
-            { key: "summary_type", label: dictionary.summaryLevel, type: "status", mobile: true },
-            { key: "created_at", label: dictionary.createdAt, type: "date" }
+            { key: "created_at", label: dictionary.createdAt, type: "date", mobile: true }
           ],
           mobileCards: true
         },
@@ -54,7 +52,12 @@ export default function AIResultsPage() {
           columns: [
             { key: "id", label: "#", type: "number" },
             { key: "title", label: dictionary.colTitle, mobile: "title" },
-            { key: "language", label: dictionary.language },
+            { key: "language", label: dictionary.language, mobile: true },
+            {
+              key: "duration_seconds",
+              label: dictionary.duration,
+              render: (row) => `${Math.round(Number(row.duration_seconds ?? 0))} ${dictionary.secondsShort}`
+            },
             { key: "created_at", label: dictionary.createdAt, type: "date" }
           ],
           mobileCards: true

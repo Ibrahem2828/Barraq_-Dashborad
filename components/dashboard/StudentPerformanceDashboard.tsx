@@ -234,9 +234,10 @@ export function StudentPerformanceDashboard() {
           {
             key: "days",
             label: dictionary.periodDays,
+            // Without ?days the backend reports the last 30 days, not all time.
+            emptyLabel: dictionary.days30,
             options: [
               { label: dictionary.days7, value: "7" },
-              { label: dictionary.days30, value: "30" },
               { label: dictionary.days90, value: "90" }
             ]
           },
