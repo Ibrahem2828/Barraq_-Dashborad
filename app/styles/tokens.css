@@ -16,10 +16,21 @@
   --surface-2: #f8faff;
   --surface-3: #eef3fb;
   --text: #0f1f3d;
-  --text-soft: #5f6f89;
-  --text-faint: #8c99ad;
+  --text-soft: #4a5771;
+  --text-faint: #646d7c;
   --border: #dfe6f1;
   --border-strong: #cfd9e8;
+  /* The boundary of a form control is held to WCAG 2.2 SC 1.4.11 (3:1), a
+     stricter bar than the hairline that separates two calm surfaces. Keeping
+     it apart from --border is what lets card edges and table rules stay
+     quiet while an input still announces itself as somewhere you can type. */
+  --field-border: #7f8b9f;
+  --field-border-hover: #737f95;
+  /* The brand purple is a fill first: white sits on it in buttons and
+     gradients, so it has to stay dark. Read as TEXT it must instead clear
+     4.5:1 against the surface under it, which the fill value does on a white
+     page and cannot do on a dark one. Hence a second token, set per theme. */
+  --purple-text: #7b2ee8;
   --danger-text: #c52b3a;
   --success-text: #14924b;
   --warning-text: #b17b00;
@@ -125,9 +136,12 @@
   --surface-3: #162843;
   --text: #eef5ff;
   --text-soft: #a8b7cd;
-  --text-faint: #71839e;
+  --text-faint: #7d90ad;
   --border: #1e3450;
   --border-strong: #2a4566;
+  --field-border: #687897;
+  --field-border-hover: #7686a8;
+  --purple-text: #b483ff;
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.28);
   --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.36);
