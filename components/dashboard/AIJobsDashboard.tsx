@@ -12,6 +12,7 @@ import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
 import { dashboardKeys } from "@/lib/query/keys";
 import type { AnyRecord } from "@/types/api";
+import { localeTagFor } from "@/lib/i18n/formats";
 
 interface Metrics {
   total: number;
@@ -101,7 +102,7 @@ function displayOrDash(value: unknown): string {
 export function AIJobsDashboard() {
   const dictionary = useDictionary();
   const locale = useLocale();
-  const numberLocale = locale === "en" ? "en-US" : "ar-SY";
+  const numberLocale = localeTagFor(locale);
 
   const metricsQuery = useQuery({
     queryKey: dashboardKeys.aiJobMetrics,

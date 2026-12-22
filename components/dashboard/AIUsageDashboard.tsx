@@ -10,6 +10,7 @@ import { endpoints } from "@/lib/api/endpoints";
 import { isUnauthorizedError } from "@/lib/auth/session-expired";
 import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
 import { dashboardKeys } from "@/lib/query/keys";
+import { localeTagFor } from "@/lib/i18n/formats";
 
 interface DailyPoint {
   date: string;
@@ -60,7 +61,7 @@ function normalize(payload: Partial<UsageSummary> | null | undefined): UsageSumm
 export function AIUsageDashboard() {
   const dictionary = useDictionary();
   const locale = useLocale();
-  const numberLocale = locale === "en" ? "en-US" : "ar-SY";
+  const numberLocale = localeTagFor(locale);
   const queryClient = useQueryClient();
 
   const result = useQuery({

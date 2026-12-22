@@ -17,6 +17,7 @@ import { isUnauthorizedError } from "@/lib/auth/session-expired";
 import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
 import { dashboardKeys } from "@/lib/query/keys";
 import type { Overview } from "@/types/api";
+import { localeTagFor } from "@/lib/i18n/formats";
 
 function Ring({ value, label }: { value: number | null; label: string }) {
   if (value==null || !Number.isFinite(value)) return <div><strong>—</strong><p>{label}</p></div>;
@@ -35,7 +36,7 @@ export function OverviewDashboard() {
   const dictionary = useDictionary();
   const { can } = useAdmin();
   const locale = useLocale();
-  const numberLocale = locale === "en" ? "en-US" : "ar-SY";
+  const numberLocale = localeTagFor(locale);
   const queryClient = useQueryClient();
 
   const result = useQuery({

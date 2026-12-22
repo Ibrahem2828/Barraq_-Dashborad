@@ -8,6 +8,7 @@ import { isUnauthorizedError } from "@/lib/auth/session-expired";
 import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
 import { toast } from "@/lib/ui/toast";
 import type { AnyRecord } from "@/types/api";
+import { localeTagFor } from "@/lib/i18n/formats";
 
 function asMessages(value: unknown): AnyRecord[] {
   return Array.isArray(value) ? (value as AnyRecord[]) : [];
@@ -28,7 +29,7 @@ export function SupportMessageThread({
   const [error, setError] = useState<string | null>(null);
   const closed = String(ticket.status) === "closed";
   const messages = asMessages(ticket.messages);
-  const dateLocale = locale === "en" ? "en-US" : "ar-SY";
+  const dateLocale = localeTagFor(locale);
 
   async function submit(event: FormEvent) {
     event.preventDefault();

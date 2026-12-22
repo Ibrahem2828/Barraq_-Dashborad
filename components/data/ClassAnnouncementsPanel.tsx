@@ -13,6 +13,7 @@ import { isUnauthorizedError } from "@/lib/auth/session-expired";
 import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
 import { toast } from "@/lib/ui/toast";
 import type { AnyRecord } from "@/types/api";
+import { localeTagFor } from "@/lib/i18n/formats";
 
 interface Announcement {
   id: number;
@@ -36,7 +37,7 @@ interface Paginated<T> {
 export function ClassAnnouncementsPanel({ classroom }: { classroom: AnyRecord }) {
   const dictionary = useDictionary();
   const locale = useLocale();
-  const localeTag = locale === "en" ? "en-US" : "ar-SY";
+  const localeTag = localeTagFor(locale);
   const { can } = useAdmin();
   const publicId = String(classroom.public_id ?? "");
   const canView = can("class_work.view");

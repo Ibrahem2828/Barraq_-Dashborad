@@ -11,6 +11,7 @@ import { endpoints } from "@/lib/api/endpoints";
 import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
 import { dashboardKeys } from "@/lib/query/keys";
 import type { AnyRecord } from "@/types/api";
+import { localeTagFor } from "@/lib/i18n/formats";
 
 interface NamedEntity {
   public_id: string;
@@ -113,7 +114,7 @@ function normalizeSummary(payload: Partial<PerformanceSummary> | null | undefine
 export function StudentPerformanceDashboard() {
   const dictionary = useDictionary();
   const locale = useLocale();
-  const localeTag = locale === "en" ? "en-US" : "ar-SY";
+  const localeTag = localeTagFor(locale);
   const [organizations, setOrganizations] = useState<NamedEntity[]>([]);
   const [classrooms, setClassrooms] = useState<NamedEntity[]>([]);
 
