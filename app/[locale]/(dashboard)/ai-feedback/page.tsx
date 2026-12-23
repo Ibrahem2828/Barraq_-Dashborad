@@ -51,6 +51,15 @@ export default function AIFeedbackPage() {
             { key: "feedback_type", label: dictionary.colType, type: "status", mobile: true },
             { key: "reason_codes", label: dictionary.reasons },
             {
+              key: "comment",
+              label: dictionary.feedbackComment,
+              render: (row) => {
+                const note = typeof row.comment === "string" ? row.comment.trim() : "";
+                if (!note) return "—";
+                return note.length > 500 ? `${note.slice(0, 500)}…` : note;
+              }
+            },
+            {
               key: "training_consent",
               label: dictionary.training,
               mobile: true,
