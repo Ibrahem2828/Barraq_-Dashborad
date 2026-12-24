@@ -1,10 +1,11 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { useDictionary } from "@/lib/i18n/useDictionary";
 import { nativeTextValue } from "@/lib/auth/native-form";
+import { buildInitialValues, formSeedKey } from "@/lib/ui/form-seed";
 
 export type FormValue = string | number | boolean | File | null;
 export type FormValues = Record<string, FormValue>;
@@ -27,6 +28,7 @@ export function ResourceFormModal({
   title,
   fields,
   initialValues,
+  recordKey,
   submitLabel,
   busy,
   error,
@@ -37,6 +39,8 @@ export function ResourceFormModal({
   title: string;
   fields: FormField[];
   initialValues?: FormValues;
+  /** Identity of the edited record: re-seeds the form when it changes, not on every parent render. */
+  recordKey?: string | number | null;
   submitLabel: string;
   busy?: boolean;
   error?: string | null;
@@ -45,20 +49,18 @@ export function ResourceFormModal({
 }) {
   const dictionary = useDictionary();
   const [values, setValues] = useState<FormValues>({});
+  const seededKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!open) return;
-    const next: FormValues = {};
-    for (const field of fields) {
-      const seed = initialValues?.[field.key];
-      if (seed !== undefined) next[field.key] = seed;
-      else if (field.type === "checkbox") next[field.key] = false;
-      else if (field.type === "number") next[field.key] = "";
-      else if (field.type === "file") next[field.key] = null;
-      else next[field.key] = "";
+    if (!open) {
+      seededKeyRef.current = null;
+      return;
     }
-    setValues(next);
-  }, [open, fields, initialValues]);
+    const seedKey = formSeedKey(recordKey, initialValues);
+    if (seededKeyRef.current === seedKey) return;
+    seededKeyRef.current = seedKey;
+    setValues(buildInitialValues(fields, initialValues));
+  }, [open, recordKey, fields, initialValues]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
