@@ -3,14 +3,9 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
+import { unwrapList } from "@/lib/api/normalize";
 import { paidPlanOptions, type PlanOption } from "@/lib/subscriptions/activation";
 import type { AnyRecord } from "@/types/api";
-
-function rowsOf(data: unknown): AnyRecord[] {
-  if (Array.isArray(data)) return data as AnyRecord[];
-  const results = (data as { results?: unknown } | null)?.results;
-  return Array.isArray(results) ? (results as AnyRecord[]) : [];
-}
 
 /**
  * The paid plans an operator may activate, read from the live catalogue so
@@ -28,7 +23,7 @@ export function useActivationPlans(enabled: boolean): PlanOption[] {
     api
       .get<unknown>(endpoints.admin.subscriptionPlans, { page_size: 100 })
       .then((response) => {
-        if (!cancelled) setOptions(paidPlanOptions(rowsOf(response.data)));
+        if (!cancelled) setOptions(paidPlanOptions(unwrapList<AnyRecord>(response.data)));
       })
       .catch(() => {
         if (!cancelled) setOptions([]);

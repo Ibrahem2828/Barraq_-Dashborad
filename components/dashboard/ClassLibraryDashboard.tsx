@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { api } from "@/lib/api/client";
 import { classLibraryDownloadEndpoint, endpoints } from "@/lib/api/endpoints";
+import { unwrapList } from "@/lib/api/normalize";
 import { characterLabel } from "@/lib/ai/characters";
 import { beginSessionExpiredRedirect, isUnauthorizedError } from "@/lib/auth/session-expired";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
@@ -24,11 +25,6 @@ interface NamedEntity {
 
 interface Paginated<T> {
   results?: T[];
-}
-
-function unwrap<T>(payload: Paginated<T> | T[] | undefined): T[] {
-  if (!payload) return [];
-  return Array.isArray(payload) ? payload : payload.results ?? [];
 }
 
 function classroomKey(value: unknown): string {
@@ -109,10 +105,10 @@ export function ClassLibraryDashboard() {
     let cancelled = false;
     Promise.all([
       api.get<Paginated<NamedEntity>>(endpoints.admin.organizations, { page_size: 100 }).then((response) => {
-        if (!cancelled) setOrganizations(unwrap(response.data));
+        if (!cancelled) setOrganizations(unwrapList<NamedEntity>(response.data));
       }),
       api.get<Paginated<NamedEntity>>(endpoints.admin.classes, { page_size: 100 }).then((response) => {
-        if (!cancelled) setClassrooms(unwrap(response.data));
+        if (!cancelled) setClassrooms(unwrapList<NamedEntity>(response.data));
       })
     ]).catch(() => {
       if (!cancelled) {

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Field";
 import { api } from "@/lib/api/client";
 import { classMemberActionEndpoint, classMembersEndpoint, endpoints } from "@/lib/api/endpoints";
+import { unwrapList } from "@/lib/api/normalize";
 import { isUnauthorizedError } from "@/lib/auth/session-expired";
 import { useDictionary } from "@/lib/i18n/useDictionary";
 import { toast } from "@/lib/ui/toast";
@@ -57,8 +58,7 @@ export function ClassMembersPanel({ classroom }: { classroom: AnyRecord }) {
       const response = await api.get<{ results?: Member[] } | Member[]>(
         classMembersEndpoint(publicId)
       );
-      const payload = response.data as { results?: Member[] } | Member[];
-      setMembers(Array.isArray(payload) ? payload : (payload.results ?? []));
+      setMembers(unwrapList<Member>(response.data));
     } catch (reason) {
       if (isUnauthorizedError(reason)) return;
       setMembers([]);
@@ -79,7 +79,7 @@ export function ClassMembersPanel({ classroom }: { classroom: AnyRecord }) {
       })
       .then((response) => {
         if (cancelled) return;
-        setSiblings((response.data?.results ?? []).filter((row) => row.public_id !== publicId));
+        setSiblings(unwrapList<ClassOption>(response.data).filter((row) => row.public_id !== publicId));
       })
       .catch(() => {
         if (!cancelled) setSiblings([]);

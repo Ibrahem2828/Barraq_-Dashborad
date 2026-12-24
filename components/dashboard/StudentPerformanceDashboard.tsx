@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/Badge";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { api } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
+import { unwrapList } from "@/lib/api/normalize";
 import { characterLabel } from "@/lib/ai/characters";
 import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
 import { dashboardKeys } from "@/lib/query/keys";
@@ -116,10 +117,7 @@ export function StudentPerformanceDashboard() {
     api
       .get<Paginated<NamedEntity>>(endpoints.admin.organizations, { page_size: 100 })
       .then((response) => {
-        if (!cancelled) {
-          const data = Array.isArray(response.data) ? response.data : response.data?.results ?? [];
-          setOrganizations(data);
-        }
+        if (!cancelled) setOrganizations(unwrapList<NamedEntity>(response.data));
       })
       .catch(() => {
         if (!cancelled) setOrganizations([]);
@@ -127,10 +125,7 @@ export function StudentPerformanceDashboard() {
     api
       .get<Paginated<NamedEntity>>(endpoints.admin.classes, { page_size: 100 })
       .then((response) => {
-        if (!cancelled) {
-          const data = Array.isArray(response.data) ? response.data : response.data?.results ?? [];
-          setClassrooms(data);
-        }
+        if (!cancelled) setClassrooms(unwrapList<NamedEntity>(response.data));
       })
       .catch(() => {
         if (!cancelled) setClassrooms([]);

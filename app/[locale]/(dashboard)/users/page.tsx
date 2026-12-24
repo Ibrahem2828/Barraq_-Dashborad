@@ -8,6 +8,7 @@ import { valuesToPayload } from "@/components/data/ResourceFormModal";
 import { useActivationPlans } from "@/components/data/useActivationPlans";
 import { useAdmin } from "@/components/providers/AdminProvider";
 import { endpoints, userActionEndpoint } from "@/lib/api/endpoints";
+import { unwrapList } from "@/lib/api/normalize";
 import { useDictionary } from "@/lib/i18n/useDictionary";
 import { api } from "@/lib/api/client";
 import { buildActivationBody, PAYMENT_METHODS } from "@/lib/subscriptions/activation";
@@ -16,13 +17,6 @@ import type { AnyRecord } from "@/types/api";
 interface Option {
   label: string;
   value: string;
-}
-
-/** Rows from a list endpoint, paginated or not. */
-function rowsOf(data: unknown): AnyRecord[] {
-  if (Array.isArray(data)) return data as AnyRecord[];
-  const results = (data as { results?: unknown } | null)?.results;
-  return Array.isArray(results) ? (results as AnyRecord[]) : [];
 }
 
 /**
@@ -41,7 +35,7 @@ function useCreateOptions(enabled: boolean, canListRoles: boolean) {
     const listed = (endpoint: string) =>
       api
         .get<unknown>(endpoint, { page_size: 100 })
-        .then((response) => rowsOf(response.data))
+        .then((response) => unwrapList<AnyRecord>(response.data))
         .catch(() => [] as AnyRecord[]);
 
     void Promise.all([

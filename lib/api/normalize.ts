@@ -38,6 +38,16 @@ export function normalizeList<T>(payload: ListPayload<T>): Paginated<T> {
   return payload;
 }
 
+/**
+ * Extracts the rows from a list payload read directly through `api.get`
+ * (outside `useResource`): a bare array, a DRF page's `results`, or nothing.
+ */
+export function unwrapList<T>(payload: unknown): T[] {
+  if (Array.isArray(payload)) return payload as T[];
+  const results = (payload as { results?: unknown } | null | undefined)?.results;
+  return Array.isArray(results) ? (results as T[]) : [];
+}
+
 /** Surfaces the first backend field-validation message, without the field-name prefix (end users see the message, not the API's internal field key). */
 function formatFieldErrors(errors: unknown): string | null {
   if (!errors || typeof errors !== "object") return null;
