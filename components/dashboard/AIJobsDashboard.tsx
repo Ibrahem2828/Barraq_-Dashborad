@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/Card";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { api } from "@/lib/api/client";
 import { aiJobCancelEndpoint, endpoints } from "@/lib/api/endpoints";
+import { CHARACTER_NAMES, characterLabel } from "@/lib/ai/characters";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
 import { dashboardKeys } from "@/lib/query/keys";
@@ -51,17 +52,12 @@ function normalizeMetrics(payload: Partial<Metrics> | null | undefined): Metrics
 
 /** Product character names stay brand-fixed. */
 const characters = [
-  { id: "fahes", name: "فاحص", image: "/brand/characters/fahes-removebg-preview.png", tone: "blue" },
-  { id: "khota", name: "خُطى", image: "/brand/characters/khota-removebg-preview.png", tone: "red" },
-  { id: "rasheed", name: "رشيد", image: "/brand/characters/rasheed-removebg-preview.png", tone: "green" },
-  { id: "kholasa", name: "خُلاصة", image: "/brand/characters/kholasa-removebg-preview.png", tone: "pink" },
-  { id: "sada", name: "صدى", image: "/brand/characters/sada-removebg-preview.png", tone: "purple" }
+  { id: "fahes", name: CHARACTER_NAMES.fahes, image: "/brand/characters/fahes-removebg-preview.png", tone: "blue" },
+  { id: "khota", name: CHARACTER_NAMES.khota, image: "/brand/characters/khota-removebg-preview.png", tone: "red" },
+  { id: "rasheed", name: CHARACTER_NAMES.rasheed, image: "/brand/characters/rasheed-removebg-preview.png", tone: "green" },
+  { id: "kholasa", name: CHARACTER_NAMES.kholasa, image: "/brand/characters/kholasa-removebg-preview.png", tone: "pink" },
+  { id: "sada", name: CHARACTER_NAMES.sada, image: "/brand/characters/sada-removebg-preview.png", tone: "purple" }
 ];
-
-function characterName(id: unknown): string {
-  const match = characters.find((item) => item.id === id);
-  return match?.name ?? (id ? String(id) : "—");
-}
 
 function jobStatusLabel(status: string, dictionary: Dictionary): string {
   switch (status) {
@@ -163,7 +159,7 @@ export function AIJobsDashboard() {
         hydrateDetail
         hideDefaultDetail
         detailTitle={(row) =>
-          `${characterName(row.character)}${row.task_type ? ` · ${String(row.task_type)}` : ""}`
+          `${characterLabel(row.character, "—")}${row.task_type ? ` · ${String(row.task_type)}` : ""}`
         }
         renderDetailExtra={(job: AnyRecord) => {
           const publicId = String(job.public_id ?? "");
@@ -171,7 +167,7 @@ export function AIJobsDashboard() {
           return (
             <div className="job-detail">
               <header className="job-detail__head">
-                <h3>{characterName(job.character)}</h3>
+                <h3>{characterLabel(job.character, "—")}</h3>
                 <Badge
                   value={job.status}
                   label={jobStatusLabel(String(job.status ?? ""), dictionary)}
@@ -238,7 +234,7 @@ export function AIJobsDashboard() {
             key: "character",
             label: dictionary.character,
             mobile: "title",
-            render: (row) => characterName(row.character)
+            render: (row) => characterLabel(row.character, "—")
           },
           { key: "task_type", label: dictionary.taskType, mobile: true },
           {

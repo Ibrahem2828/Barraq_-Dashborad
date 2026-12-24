@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { api } from "@/lib/api/client";
 import { classLibraryDownloadEndpoint, endpoints } from "@/lib/api/endpoints";
+import { characterLabel } from "@/lib/ai/characters";
 import { beginSessionExpiredRedirect, isUnauthorizedError } from "@/lib/auth/session-expired";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { useDictionary } from "@/lib/i18n/useDictionary";
@@ -37,18 +38,6 @@ function classroomKey(value: unknown): string {
     return String(record.public_id ?? "");
   }
   return "";
-}
-
-const characterNames: Record<string, string> = {
-  fahes: "فاحص",
-  khota: "خُطى",
-  rasheed: "رشيد",
-  kholasa: "خُلاصة",
-  sada: "صدى"
-};
-
-function characterLabel(id: string): string {
-  return characterNames[id] ?? id;
 }
 
 function displayName(value: unknown, empty: string): string {

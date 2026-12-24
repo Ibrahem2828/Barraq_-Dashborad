@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/Badge";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { api } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
+import { characterLabel } from "@/lib/ai/characters";
 import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
 import { dashboardKeys } from "@/lib/query/keys";
 import type { AnyRecord } from "@/types/api";
@@ -48,14 +49,6 @@ const emptySummary: PerformanceSummary = {
   ai_failed: 0,
   ai_by_character: {},
   score_distribution: {}
-};
-
-const characterNames: Record<string, string> = {
-  fahes: "فاحص",
-  khota: "خُطى",
-  rasheed: "رشيد",
-  kholasa: "خُلاصة",
-  sada: "صدى"
 };
 
 function asRecord(value: unknown): AnyRecord | null {
@@ -383,7 +376,7 @@ export function StudentPerformanceDashboard() {
                   <div className="student-detail__chips">
                     {Object.entries(characterCounts).map(([id, count]) => (
                       <span key={id} className="student-detail__chip">
-                        {characterNames[id] ?? id} · {Number(count).toLocaleString(localeTag)}
+                        {characterLabel(id)} · {Number(count).toLocaleString(localeTag)}
                       </span>
                     ))}
                   </div>
@@ -424,7 +417,7 @@ export function StudentPerformanceDashboard() {
                       const character = String(activity.character ?? "");
                       return (
                         <article key={`${character}-${index}`} className="student-detail__item">
-                          <strong>{(characterNames[character] ?? character) || "—"}</strong>
+                          <strong>{characterLabel(character, "—")}</strong>
                           <small>
                             {[
                               activity.task_type ? String(activity.task_type) : null,

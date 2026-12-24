@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/States";
 import { api } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
+import { characterLabel } from "@/lib/ai/characters";
 import { isUnauthorizedError } from "@/lib/auth/session-expired";
 import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
 import { dashboardKeys } from "@/lib/query/keys";
@@ -40,14 +41,6 @@ interface UsageSummary {
   daily: DailyPoint[];
   by_character: CharacterUsage[];
 }
-
-const characterLabels: Record<string, string> = {
-  fahes: "فاحص",
-  khota: "خُطى",
-  rasheed: "رشيد",
-  kholasa: "خُلاصة",
-  sada: "صدى"
-};
 
 function normalize(payload: Partial<UsageSummary> | null | undefined): UsageSummary {
   if (!payload?.totals || !payload.month_to_date || !Array.isArray(payload.daily) ||
@@ -163,7 +156,7 @@ export function AIUsageDashboard() {
               <tbody>
                 {safe.by_character.map((row) => (
                   <tr key={row.character}>
-                    <td>{characterLabels[row.character] ?? row.character}</td>
+                    <td>{characterLabel(row.character)}</td>
                     <td>{row.job_count.toLocaleString(numberLocale)}</td>
                     <td>{formatUsd(row.cost_usd)}</td>
                   </tr>
