@@ -15,6 +15,7 @@ import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
 import { toast } from "@/lib/ui/toast";
 import type { AnyRecord } from "@/types/api";
 import { localeTagFor } from "@/lib/i18n/formats";
+import { toIso, toLocalInput } from "@/lib/ui/datetime";
 
 type EventType = "lesson" | "exam" | "other";
 
@@ -30,21 +31,6 @@ interface ClassEvent {
 
 interface Paginated<T> {
   results?: T[];
-}
-
-function pad(value: number): string {
-  return String(value).padStart(2, "0");
-}
-
-function toLocalInput(iso?: string | null): string {
-  if (!iso) return "";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-function toIso(local: string): string {
-  return new Date(local).toISOString();
 }
 
 function eventTypeLabel(type: string, dictionary: Dictionary): string {
