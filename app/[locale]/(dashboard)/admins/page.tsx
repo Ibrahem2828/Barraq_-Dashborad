@@ -5,16 +5,9 @@ import { valuesToPayload } from "@/components/data/ResourceFormModal";
 import { AdminScopePanel } from "@/components/data/AdminScopePanel";
 import { ResourcePage } from "@/components/data/ResourcePage";
 import { endpoints } from "@/lib/api/endpoints";
+import { parseRoleCodes } from "@/lib/auth/roles";
 import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
 import type { AnyRecord } from "@/types/api";
-
-function parseRoleCodes(input: string): string[] {
-  return input
-    .split(/[,،]/)
-    .map((part) => part.trim())
-    .filter(Boolean);
-}
-
 
 export default function AdminsPage() {
   const dictionary = useDictionary();

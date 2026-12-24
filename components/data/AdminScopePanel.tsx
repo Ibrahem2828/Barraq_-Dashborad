@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Field, Select, TextInput } from "@/components/ui/Field";
 import { api } from "@/lib/api/client";
 import { adminAssignRolesEndpoint, endpoints } from "@/lib/api/endpoints";
+import { parseRoleCodes } from "@/lib/auth/roles";
 import { isUnauthorizedError } from "@/lib/auth/session-expired";
 import { useDictionary } from "@/lib/i18n/useDictionary";
 import { toast } from "@/lib/ui/toast";
@@ -17,13 +18,6 @@ interface Option {
 }
 
 type ScopeType = "global" | "organization" | "class";
-
-function parseRoleCodes(input: string): string[] {
-  return input
-    .split(/[,،]/)
-    .map((part) => part.trim())
-    .filter(Boolean);
-}
 
 /**
  * Assigning a role and choosing the data it applies to, in one place.
