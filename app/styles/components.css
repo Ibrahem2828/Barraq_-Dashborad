@@ -30,7 +30,7 @@
 }
 .button--primary:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 14px 32px rgba(123, 46, 232, 0.3);
+  box-shadow: 0 14px 32px color-mix(in srgb, var(--purple) 30%, transparent);
 }
 
 .button--secondary {
@@ -50,12 +50,12 @@
 
 .button--danger {
   background: color-mix(in srgb, var(--red) 92%, #8b1020);
-  color: #fff;
-  box-shadow: 0 8px 20px rgba(233, 61, 61, 0.2);
+  color: var(--on-brand);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--red) 20%, transparent);
 }
 .button--danger:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 12px 26px rgba(233, 61, 61, 0.28);
+  box-shadow: 0 12px 26px color-mix(in srgb, var(--red) 28%, transparent);
 }
 
 .button--sm { min-height: 34px; padding: 0 12px; font-size: var(--fs-xs); border-radius: var(--radius-sm); }
@@ -249,9 +249,9 @@
   background: #9aa6b7;
   box-shadow: 0 0 0 4px rgba(154, 166, 183, 0.12);
 }
-.health-dot--healthy, .health-dot--active, .health-dot--ok { background: var(--green); box-shadow: 0 0 0 4px rgba(24, 169, 87, 0.14); }
-.health-dot--degraded, .health-dot--warning { background: var(--gold); box-shadow: 0 0 0 4px rgba(232, 164, 0, 0.14); }
-.health-dot--failed, .health-dot--inactive, .health-dot--error { background: var(--red); box-shadow: 0 0 0 4px rgba(233, 61, 61, 0.14); }
+.health-dot--healthy, .health-dot--active, .health-dot--ok { background: var(--green); box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 14%, transparent); }
+.health-dot--degraded, .health-dot--warning { background: var(--gold); box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 14%, transparent); }
+.health-dot--failed, .health-dot--inactive, .health-dot--error { background: var(--red); box-shadow: 0 0 0 4px color-mix(in srgb, var(--red) 14%, transparent); }
 
 .bar-chart { display: grid; gap: 18px; }
 .bar-chart > div > div:first-child {
@@ -374,6 +374,16 @@
 .filters select:focus-visible {
   border-color: color-mix(in srgb, var(--purple) 40%, var(--border));
   box-shadow: var(--shadow-focus);
+}
+
+/* Forced-colors modes drop box-shadow, so the select and the search field
+   (whose input sits inside the box) need a visible system outline there. */
+@media (forced-colors: active) {
+  .filters select:focus-visible,
+  .search-box:focus-within {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }
 
 .table-wrap { overflow-x: auto; }
@@ -547,10 +557,10 @@
   place-items: center;
   border-radius: var(--radius-sm);
   background: var(--gradient-avatar);
-  color: #fff;
+  color: var(--on-brand);
   font-size: var(--fs-xs);
   font-weight: var(--fw-extrabold);
-  box-shadow: 0 4px 12px rgba(123, 46, 232, 0.2);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--purple) 20%, transparent);
 }
 .avatar--large { width: 40px; height: 40px; border-radius: var(--radius-md); }
 
@@ -596,27 +606,27 @@
   letter-spacing: 0.01em;
   border: 1px solid transparent;
 }
-.badge--success { background: rgba(24, 169, 87, 0.1); color: var(--success-text); border-color: rgba(24, 169, 87, 0.12); }
-.badge--warning { background: rgba(232, 164, 0, 0.11); color: var(--warning-text); border-color: rgba(232, 164, 0, 0.14); }
-.badge--danger { background: rgba(233, 61, 61, 0.1); color: var(--danger-text); border-color: rgba(233, 61, 61, 0.12); }
-.badge--info { background: rgba(25, 119, 233, 0.1); color: var(--info-text); border-color: rgba(25, 119, 233, 0.12); }
+.badge--success { background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--success-text); border-color: color-mix(in srgb, var(--green) 12%, transparent); }
+.badge--warning { background: color-mix(in srgb, var(--gold) 11%, transparent); color: var(--warning-text); border-color: color-mix(in srgb, var(--gold) 14%, transparent); }
+.badge--danger { background: color-mix(in srgb, var(--red) 10%, transparent); color: var(--danger-text); border-color: color-mix(in srgb, var(--red) 12%, transparent); }
+.badge--info { background: color-mix(in srgb, var(--blue) 10%, transparent); color: var(--info-text); border-color: color-mix(in srgb, var(--blue) 12%, transparent); }
 .badge--neutral { background: var(--surface-3); color: var(--text-soft); border-color: var(--border); }
 
 :root[data-theme="dark"] .badge--success {
-  background: rgba(24, 169, 87, 0.16);
-  border-color: rgba(24, 169, 87, 0.24);
+  background: color-mix(in srgb, var(--green) 16%, transparent);
+  border-color: color-mix(in srgb, var(--green) 24%, transparent);
 }
 :root[data-theme="dark"] .badge--warning {
-  background: rgba(232, 164, 0, 0.16);
-  border-color: rgba(232, 164, 0, 0.24);
+  background: color-mix(in srgb, var(--gold) 16%, transparent);
+  border-color: color-mix(in srgb, var(--gold) 24%, transparent);
 }
 :root[data-theme="dark"] .badge--danger {
-  background: rgba(233, 61, 61, 0.16);
-  border-color: rgba(233, 61, 61, 0.24);
+  background: color-mix(in srgb, var(--red) 16%, transparent);
+  border-color: color-mix(in srgb, var(--red) 24%, transparent);
 }
 :root[data-theme="dark"] .badge--info {
-  background: rgba(25, 119, 233, 0.16);
-  border-color: rgba(25, 119, 233, 0.24);
+  background: color-mix(in srgb, var(--blue) 16%, transparent);
+  border-color: color-mix(in srgb, var(--blue) 24%, transparent);
 }
 
 /* Tabs */
@@ -768,16 +778,16 @@
   margin: 14px 16px 0;
   padding: 11px 13px;
   border-radius: var(--radius-sm);
-  background: rgba(233, 61, 61, 0.08);
+  background: color-mix(in srgb, var(--red) 8%, transparent);
   color: var(--danger-text);
-  border: 1px solid rgba(233, 61, 61, 0.16);
+  border: 1px solid color-mix(in srgb, var(--red) 16%, transparent);
   font-size: var(--fs-2xs);
   font-weight: var(--fw-semibold);
 }
 
 :root[data-theme="dark"] .inline-error {
-  background: rgba(233, 61, 61, 0.14);
-  border-color: rgba(233, 61, 61, 0.28);
+  background: color-mix(in srgb, var(--red) 14%, transparent);
+  border-color: color-mix(in srgb, var(--red) 28%, transparent);
 }
 
 .inline-success {
@@ -785,7 +795,7 @@
   padding: 11px 13px;
   border-radius: var(--radius-sm);
   background: rgba(24, 160, 88, 0.1);
-  color: var(--success-text, #147a45);
+  color: var(--success-text);
   border: 1px solid rgba(24, 160, 88, 0.2);
   font-size: var(--fs-2xs);
   font-weight: var(--fw-semibold);
@@ -1061,7 +1071,7 @@ select.control,
 
 .support-thread__item--internal {
   border-style: dashed;
-  background: color-mix(in srgb, var(--surface) 88%, #7b2ee8 12%);
+  background: color-mix(in srgb, var(--surface) 88%, var(--purple) 12%);
 }
 
 .support-thread__meta {
@@ -1081,8 +1091,8 @@ select.control,
 .support-thread__badge {
   border-radius: var(--radius-pill);
   padding: 2px 8px;
-  background: rgba(123, 46, 232, 0.12);
-  color: var(--brand, #7b2ee8);
+  background: color-mix(in srgb, var(--purple) 12%, transparent);
+  color: var(--purple);
   font-weight: var(--fw-semibold);
 }
 
@@ -1357,9 +1367,9 @@ select.control,
   display: grid;
   place-items: center;
   border-radius: var(--radius-xl);
-  background: rgba(123, 46, 232, 0.12);
+  background: color-mix(in srgb, var(--purple) 12%, transparent);
   color: var(--purple-text);
-  border: 1px solid rgba(123, 46, 232, 0.14);
+  border: 1px solid color-mix(in srgb, var(--purple) 14%, transparent);
   flex-shrink: 0;
 }
 .system-hero__icon svg { width: 30px; height: 30px; }

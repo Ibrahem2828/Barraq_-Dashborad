@@ -45,15 +45,15 @@
 
 /* Sidebar — light by default; navy chrome in dark mode */
 .sidebar {
-  --sb-bg: linear-gradient(180deg, #ffffff 0%, #f7f9fd 48%, #f1f5fb 100%);
+  --sb-bg: linear-gradient(180deg, var(--surface) 0%, #f7f9fd 48%, #f1f5fb 100%);
   --sb-text: var(--text);
   --sb-muted: var(--text-soft);
   --sb-faint: var(--text-faint);
   --sb-border: color-mix(in srgb, var(--border) 90%, transparent);
-  --sb-glow: rgba(123, 46, 232, 0.1);
-  --sb-accent-line: linear-gradient(180deg, transparent, rgba(123, 46, 232, 0.45), transparent);
+  --sb-glow: color-mix(in srgb, var(--purple) 10%, transparent);
+  --sb-accent-line: linear-gradient(180deg, transparent, color-mix(in srgb, var(--purple) 45%, transparent), transparent);
   --sb-shadow: 8px 0 28px rgba(23, 41, 81, 0.06);
-  --sb-brand-bg: linear-gradient(180deg, rgba(123, 46, 232, 0.03), transparent);
+  --sb-brand-bg: linear-gradient(180deg, color-mix(in srgb, var(--purple) 3%, transparent), transparent);
   --sb-link: var(--text-soft);
   --sb-link-hover: var(--text);
   --sb-link-hover-bg: color-mix(in srgb, var(--purple) 6%, var(--surface));
@@ -62,14 +62,14 @@
   --sb-active-bg: color-mix(in srgb, var(--purple) 10%, var(--surface));
   --sb-active-color: var(--purple-text);
   --sb-active-border: color-mix(in srgb, var(--purple) 18%, var(--border));
-  --sb-active-shadow: 0 6px 16px rgba(123, 46, 232, 0.1);
+  --sb-active-shadow: 0 6px 16px color-mix(in srgb, var(--purple) 10%, transparent);
   --sb-icon-bg: var(--surface-2);
   --sb-icon-border: var(--border);
   --sb-icon-hover-bg: color-mix(in srgb, var(--purple) 8%, var(--surface));
   --sb-icon-active-bg: color-mix(in srgb, var(--purple) 14%, var(--surface));
   --sb-icon-active-border: color-mix(in srgb, var(--purple) 22%, var(--border));
   --sb-indicator: var(--purple);
-  --sb-indicator-ring: rgba(123, 46, 232, 0.16);
+  --sb-indicator-ring: color-mix(in srgb, var(--purple) 16%, transparent);
   --sb-profile-bg: var(--surface);
   --sb-profile-border: var(--border);
   --sb-profile-shadow: var(--shadow-xs);
@@ -101,39 +101,39 @@
   --sb-text: #eaf2ff;
   --sb-muted: rgba(234, 242, 255, 0.7);
   --sb-faint: rgba(234, 242, 255, 0.42);
-  --sb-border: rgba(255, 255, 255, 0.08);
-  --sb-glow: rgba(123, 46, 232, 0.18);
-  --sb-accent-line: linear-gradient(180deg, transparent, rgba(123, 46, 232, 0.5), transparent);
-  --sb-shadow: 10px 0 40px rgba(7, 27, 73, 0.22);
-  --sb-brand-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent);
+  --sb-border: color-mix(in srgb, var(--on-brand) 8%, transparent);
+  --sb-glow: color-mix(in srgb, var(--purple) 18%, transparent);
+  --sb-accent-line: linear-gradient(180deg, transparent, color-mix(in srgb, var(--purple) 50%, transparent), transparent);
+  --sb-shadow: 10px 0 40px color-mix(in srgb, var(--navy) 22%, transparent);
+  --sb-brand-bg: linear-gradient(180deg, color-mix(in srgb, var(--on-brand) 3%, transparent), transparent);
   --sb-link: rgba(234, 242, 255, 0.7);
-  --sb-link-hover: #fff;
-  --sb-link-hover-bg: rgba(255, 255, 255, 0.07);
-  --sb-link-hover-border: rgba(255, 255, 255, 0.04);
-  --sb-link-focus-bg: rgba(255, 255, 255, 0.1);
+  --sb-link-hover: var(--on-brand);
+  --sb-link-hover-bg: color-mix(in srgb, var(--on-brand) 7%, transparent);
+  --sb-link-hover-border: color-mix(in srgb, var(--on-brand) 4%, transparent);
+  --sb-link-focus-bg: color-mix(in srgb, var(--on-brand) 10%, transparent);
   --sb-active-bg: var(--gradient-brand-soft);
-  --sb-active-color: #fff;
-  --sb-active-border: rgba(255, 255, 255, 0.08);
+  --sb-active-color: var(--on-brand);
+  --sb-active-border: color-mix(in srgb, var(--on-brand) 8%, transparent);
   --sb-active-shadow: 0 8px 22px rgba(75, 45, 185, 0.28);
-  --sb-icon-bg: rgba(255, 255, 255, 0.06);
-  --sb-icon-border: rgba(255, 255, 255, 0.05);
-  --sb-icon-hover-bg: rgba(255, 255, 255, 0.1);
-  --sb-icon-active-bg: rgba(255, 255, 255, 0.16);
-  --sb-icon-active-border: rgba(255, 255, 255, 0.12);
-  --sb-indicator: #fff;
-  --sb-indicator-ring: rgba(255, 255, 255, 0.16);
-  --sb-profile-bg: rgba(255, 255, 255, 0.06);
-  --sb-profile-border: rgba(255, 255, 255, 0.08);
-  --sb-profile-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  --sb-close-bg: rgba(255, 255, 255, 0.08);
-  --sb-close-border: rgba(255, 255, 255, 0.1);
-  --sb-close-color: #fff;
-  --sb-scroll: rgba(255, 255, 255, 0.16);
+  --sb-icon-bg: color-mix(in srgb, var(--on-brand) 6%, transparent);
+  --sb-icon-border: color-mix(in srgb, var(--on-brand) 5%, transparent);
+  --sb-icon-hover-bg: color-mix(in srgb, var(--on-brand) 10%, transparent);
+  --sb-icon-active-bg: color-mix(in srgb, var(--on-brand) 16%, transparent);
+  --sb-icon-active-border: color-mix(in srgb, var(--on-brand) 12%, transparent);
+  --sb-indicator: var(--on-brand);
+  --sb-indicator-ring: color-mix(in srgb, var(--on-brand) 16%, transparent);
+  --sb-profile-bg: color-mix(in srgb, var(--on-brand) 6%, transparent);
+  --sb-profile-border: color-mix(in srgb, var(--on-brand) 8%, transparent);
+  --sb-profile-shadow: inset 0 1px 0 color-mix(in srgb, var(--on-brand) 4%, transparent);
+  --sb-close-bg: color-mix(in srgb, var(--on-brand) 8%, transparent);
+  --sb-close-border: color-mix(in srgb, var(--on-brand) 10%, transparent);
+  --sb-close-color: var(--on-brand);
+  --sb-scroll: color-mix(in srgb, var(--on-brand) 16%, transparent);
   border-inline-end-color: transparent;
 }
 
 :root[data-theme="dark"] [dir="rtl"] .sidebar {
-  --sb-shadow: -10px 0 40px rgba(7, 27, 73, 0.22);
+  --sb-shadow: -10px 0 40px color-mix(in srgb, var(--navy) 22%, transparent);
 }
 
 .sidebar::before {
@@ -428,7 +428,7 @@
   padding: 0 var(--space-7);
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--surface) 96%, transparent), var(--topbar-glass)),
-    radial-gradient(ellipse 42% 120% at 12% 0%, rgba(123, 46, 232, 0.05), transparent 70%);
+    radial-gradient(ellipse 42% 120% at 12% 0%, color-mix(in srgb, var(--purple) 5%, transparent), transparent 70%);
   backdrop-filter: blur(22px) saturate(1.25);
   -webkit-backdrop-filter: blur(22px) saturate(1.25);
   border-bottom: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
@@ -440,9 +440,9 @@
 :root[data-theme="dark"] .topbar {
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--surface) 94%, transparent), var(--topbar-glass)),
-    radial-gradient(ellipse 42% 120% at 12% 0%, rgba(123, 46, 232, 0.1), transparent 70%);
+    radial-gradient(ellipse 42% 120% at 12% 0%, color-mix(in srgb, var(--purple) 10%, transparent), transparent 70%);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.03),
+    0 1px 0 color-mix(in srgb, var(--on-brand) 3%, transparent),
     0 12px 30px rgba(0, 0, 0, 0.22);
 }
 
@@ -664,7 +664,7 @@
   box-shadow:
     0 0 0 2px color-mix(in srgb, var(--surface) 90%, transparent),
     0 0 0 3px color-mix(in srgb, var(--purple) 28%, transparent),
-    0 6px 14px rgba(123, 46, 232, 0.22);
+    0 6px 14px color-mix(in srgb, var(--purple) 22%, transparent);
 }
 
 .topbar__identity-text {
@@ -782,6 +782,19 @@
   color: var(--text);
   box-shadow: var(--shadow-focus);
   background: var(--surface);
+}
+
+/* Forced-colors modes drop box-shadow, so controls whose focus-visible rule
+   replaced the outline with a shadow need an explicit system outline there. */
+@media (forced-colors: active) {
+  .sidebar__link:focus-visible,
+  .topbar__tool:focus-visible,
+  .topbar__logout:focus-visible,
+  .icon-button:focus-visible,
+  .topbar__search:focus-within {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }
 
 .icon-button:active { transform: scale(0.96); }

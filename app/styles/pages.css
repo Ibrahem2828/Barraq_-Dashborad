@@ -11,10 +11,10 @@
   padding: 44px 56px 40px;
   position: relative;
   overflow: hidden;
-  color: #fff;
+  color: var(--on-brand);
   background:
     radial-gradient(circle at 78% 12%, rgba(160, 83, 255, 0.58), transparent 28%),
-    radial-gradient(circle at 16% 88%, rgba(25, 119, 233, 0.3), transparent 30%),
+    radial-gradient(circle at 16% 88%, color-mix(in srgb, var(--blue) 30%, transparent), transparent 30%),
     linear-gradient(155deg, #06163d 0%, #0d2861 52%, #14164a 100%);
   display: flex;
   flex-direction: column;
@@ -28,7 +28,7 @@
   bottom: 22%;
   width: 3px;
   border-radius: var(--radius-pill);
-  background: linear-gradient(180deg, transparent, rgba(123, 46, 232, 0.75), rgba(233, 47, 135, 0.45), transparent);
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--purple) 75%, transparent), color-mix(in srgb, var(--pink) 45%, transparent), transparent);
   opacity: 0.85;
   pointer-events: none;
 }
@@ -39,8 +39,8 @@
   inset: 0;
   opacity: 0.09;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+    linear-gradient(color-mix(in srgb, var(--on-brand) 9%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--on-brand) 9%, transparent) 1px, transparent 1px);
   background-size: 52px 52px;
   mask-image: linear-gradient(to bottom, #000 18%, transparent 88%);
   pointer-events: none;
@@ -51,7 +51,7 @@
   width: 420px;
   height: 420px;
   border-radius: 50%;
-  background: rgba(123, 46, 232, 0.24);
+  background: color-mix(in srgb, var(--purple) 24%, transparent);
   filter: blur(70px);
   top: 20%;
   inset-inline-end: 4%;
@@ -61,7 +61,7 @@
 .login-visual__glow--secondary {
   width: 280px;
   height: 280px;
-  background: rgba(25, 119, 233, 0.18);
+  background: color-mix(in srgb, var(--blue) 18%, transparent);
   top: auto;
   bottom: 8%;
   inset-inline-end: auto;
@@ -83,10 +83,10 @@
   display: grid;
   place-items: center;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.96);
+  background: color-mix(in srgb, var(--on-brand) 96%, transparent);
   box-shadow:
     0 12px 32px rgba(0, 0, 0, 0.28),
-    0 0 0 1px rgba(255, 255, 255, 0.2);
+    0 0 0 1px color-mix(in srgb, var(--on-brand) 20%, transparent);
   overflow: hidden;
 }
 
@@ -104,7 +104,7 @@
   line-height: 1.15;
 }
 .login-brand span {
-  color: rgba(255, 255, 255, 0.58);
+  color: color-mix(in srgb, var(--on-brand) 58%, transparent);
   font-size: var(--fs-2xs);
   font-weight: var(--fw-semibold);
 }
@@ -124,7 +124,7 @@
   padding: 7px 12px;
   border-radius: var(--radius-pill);
   color: #e4d4ff;
-  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--on-brand) 6%, transparent);
   border: 1px solid rgba(207, 183, 255, 0.22);
   font-size: 0.625rem;
   font-weight: var(--fw-extrabold);
@@ -152,7 +152,7 @@
 
 .login-copy p {
   max-width: 520px;
-  color: rgba(255, 255, 255, 0.68);
+  color: color-mix(in srgb, var(--on-brand) 68%, transparent);
   font-size: var(--fs-lg);
   line-height: 1.85;
   font-weight: var(--fw-medium);
@@ -188,7 +188,7 @@
 
 .login-visual__note {
   margin: 0;
-  color: rgba(255, 255, 255, 0.42);
+  color: color-mix(in srgb, var(--on-brand) 42%, transparent);
   font-size: 0.6875rem;
   font-weight: var(--fw-semibold);
   letter-spacing: 0.01em;
@@ -201,8 +201,8 @@
   display: grid;
   place-items: center;
   background:
-    radial-gradient(ellipse 55% 42% at 50% -8%, rgba(123, 46, 232, 0.08), transparent 62%),
-    radial-gradient(ellipse 40% 30% at 100% 100%, rgba(25, 119, 233, 0.04), transparent 55%),
+    radial-gradient(ellipse 55% 42% at 50% -8%, color-mix(in srgb, var(--purple) 8%, transparent), transparent 62%),
+    radial-gradient(ellipse 40% 30% at 100% 100%, color-mix(in srgb, var(--blue) 4%, transparent), transparent 55%),
     var(--surface-2);
 }
 
@@ -243,8 +243,8 @@
 
 :root[data-theme="dark"] .login-panel {
   background:
-    radial-gradient(ellipse 55% 42% at 50% -8%, rgba(123, 46, 232, 0.16), transparent 62%),
-    radial-gradient(ellipse 40% 30% at 100% 100%, rgba(25, 119, 233, 0.08), transparent 55%),
+    radial-gradient(ellipse 55% 42% at 50% -8%, color-mix(in srgb, var(--purple) 16%, transparent), transparent 62%),
+    radial-gradient(ellipse 40% 30% at 100% 100%, color-mix(in srgb, var(--blue) 8%, transparent), transparent 55%),
     var(--surface-2);
 }
 
@@ -366,6 +366,14 @@
   outline: none;
 }
 
+/* Forced-colors modes drop box-shadow; keep a visible system focus outline. */
+@media (forced-colors: active) {
+  .login-field input:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
 .login-form__submit,
 .login-form .button {
   min-height: 50px;
@@ -378,23 +386,23 @@
 .form-error {
   padding: 12px 14px;
   border-radius: 12px;
-  background: rgba(233, 61, 61, 0.08);
+  background: color-mix(in srgb, var(--red) 8%, transparent);
   color: var(--danger-text);
   font-size: var(--fs-2xs);
   font-weight: var(--fw-semibold);
-  border: 1px solid rgba(233, 61, 61, 0.16);
+  border: 1px solid color-mix(in srgb, var(--red) 16%, transparent);
 }
 
 :root[data-theme="dark"] .form-error {
-  background: rgba(233, 61, 61, 0.14);
-  border-color: rgba(233, 61, 61, 0.28);
+  background: color-mix(in srgb, var(--red) 14%, transparent);
+  border-color: color-mix(in srgb, var(--red) 28%, transparent);
 }
 
 .form-success {
   padding: 12px 14px;
   border-radius: 12px;
   background: rgba(24, 160, 88, 0.1);
-  color: var(--success-text, #147a45);
+  color: var(--success-text);
   font-size: var(--fs-2xs);
   font-weight: var(--fw-semibold);
   border: 1px solid rgba(24, 160, 88, 0.2);
@@ -407,7 +415,7 @@
 }
 
 .login-form__alt a {
-  color: var(--brand, #7b2ee8);
+  color: var(--purple);
   font-weight: var(--fw-semibold);
   text-decoration: none;
 }
@@ -443,7 +451,7 @@
   height: 6px;
   border-radius: 50%;
   background: var(--green);
-  box-shadow: 0 0 0 3px rgba(24, 169, 87, 0.12);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 12%, transparent);
 }
 
 @media (max-width: 820px) {

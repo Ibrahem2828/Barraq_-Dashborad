@@ -125,7 +125,11 @@
     radial-gradient(ellipse 50% 35% at 0% 100%, rgba(25, 119, 233, 0.04), transparent 50%),
     var(--background);
   --gradient-bar: linear-gradient(90deg, var(--purple), var(--pink));
-  --gradient-avatar: linear-gradient(135deg, var(--purple), var(--blue));
+  /* Avatar initials are 12px white text on the gradient, so its blue end has
+     to clear 4.5:1 on its own: --blue (#1977e9) reaches ~4.3:1, this darker
+     avatar-only blue reaches ~5.4:1. --blue itself stays untouched. */
+  --blue-avatar: #1565d8;
+  --gradient-avatar: linear-gradient(135deg, var(--purple), var(--blue-avatar));
 }
 
 :root[data-theme="dark"] {
