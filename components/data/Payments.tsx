@@ -5,6 +5,7 @@ import { useAdmin } from "@/components/providers/AdminProvider";
 import { canMutatePlatform } from "@/lib/auth/overview-scope";
 import { endpoints } from "@/lib/api/endpoints";
 import { api } from "@/lib/api/client";
+import { localeTagFor } from "@/lib/i18n/formats";
 import { useLocale } from "@/lib/i18n/useDictionary";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -25,7 +26,9 @@ export function Payments() {
 }
 
 function PaymentPanel({reviewAllowed,exportAllowed}:{reviewAllowed:boolean;exportAllowed:boolean}) {
-  const ar = useLocale() === "ar";
+  const locale = useLocale();
+  const ar = locale === "ar";
+  const localeTag = localeTagFor(locale);
   const t = (a: string, e: string) => ar ? a : e;
   const labels = { pending: t("قيد المراجعة","Pending"), rejected: t("مرفوض","Rejected"),
     credited: t("موافق عليه ومقيّد","Approved and credited") };
@@ -117,7 +120,7 @@ function PaymentPanel({reviewAllowed,exportAllowed}:{reviewAllowed:boolean;expor
     {data?.items.map(p => <div key={p.id} className="toolbar">
       <Badge value={p.status==="credited"?"completed":p.status==="pending"?"queued":"failed"} label={labels[p.status]} />
       <bdi>{p.reference}</bdi><span>#{p.owner} · {p.package} · {p.tokens} {t("توكن","tokens")}</span>
-      <bdi>{p.amount} {p.currency}</bdi><time>{new Date(p.created).toLocaleString(ar?"ar":"en")}</time>
+      <bdi>{p.amount} {p.currency}</bdi><time>{new Date(p.created).toLocaleString(localeTag)}</time>
       {p.same_file && <Badge value="failed" label={t("إيصال مكرر","Duplicate file")} />}
       {p.same_reference && <Badge value="failed" label={t("مرجع مكرر","Duplicate reference")} />}
       <Button disabled={busy} variant="secondary" onClick={() => void review(p)}>{t("عرض الإيصال","View receipt")}</Button>
