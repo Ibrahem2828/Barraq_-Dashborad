@@ -26,6 +26,13 @@ describe("recordKey", () => {
   it("returns null instead of the string 'undefined' when there is no key", () => {
     expect(recordKey({ name: "no key" })).toBeNull();
     expect(recordKey(null)).toBeNull();
+    expect(recordKey(undefined)).toBeNull();
     expect(recordKey({ public_id: "" })).toBeNull();
+    expect(recordKey({ id: "" })).toBeNull();
+  });
+
+  it("treats an undefined public_id as absent and still falls back to id", () => {
+    expect(recordKey({ public_id: undefined, id: 5 })).toBe("5");
+    expect(recordKey({ public_id: null, id: 0 })).toBe("0");
   });
 });

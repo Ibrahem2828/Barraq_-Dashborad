@@ -19,6 +19,7 @@ import {
 } from "@/components/data/ResourceFormModal";
 import { useResource } from "@/components/data/useResource";
 import { apiErrorMessage } from "@/lib/api/error-messages";
+import { recordKey } from "@/lib/api/record-key";
 import { isUnauthorizedError } from "@/lib/auth/session-expired";
 import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
@@ -264,6 +265,10 @@ export function ResourcePage({
     [columns, mobileCards]
   );
   const showMobileCards = Boolean(mobileCards && (mobileTitleColumn || mobileFields.length));
+  const editInitialValues = useMemo(
+    () => (selected && editConfig?.fromRow ? editConfig.fromRow(selected) : undefined),
+    [selected, editConfig]
+  );
 
   async function executeAction(action: RowAction, row: AnyRecord, bodyOverride?: unknown): Promise<boolean> {
     if (action.confirm && bodyOverride === undefined && !window.confirm(action.confirm)) return false;
@@ -296,7 +301,7 @@ export function ResourcePage({
       return false;
     }
 
-    const key = `${action.label}-${String(row.id ?? row.public_id ?? "record")}`;
+    const key = `${action.label}-${recordKey(row) ?? "record"}`;
     setActionBusy(key);
     setActionError(null);
     try {
@@ -350,12 +355,13 @@ export function ResourcePage({
 
   async function submitEdit(values: FormValues) {
     if (!editConfig || !selected) return;
+    const id = recordKey(selected);
+    if (!id) return;
     setFormBusy(true);
     setFormError(null);
     try {
       const body = editConfig.toBody?.(values, selected) ?? valuesToPayload(values, editConfig.fields);
-      const id = selected.public_id ?? selected.id;
-      const target = detailEndpoint(endpoint, String(id));
+      const target = detailEndpoint(endpoint, id);
       if (editConfig.method === "PUT") await api.put(target, body);
       else await api.patch(target, body);
       if (mutationToasts?.updateSuccess) toast.success(mutationToasts.updateSuccess);
@@ -410,11 +416,11 @@ export function ResourcePage({
 
   async function refreshDetail(row: AnyRecord = selected as AnyRecord) {
     if (!row) return;
-    const id = row.id ?? row.public_id;
-    if (id === undefined || id === null) return;
+    const id = recordKey(row);
+    if (!id) return;
     setDetailLoading(true);
     try {
-      const response = await api.get<AnyRecord>(detailEndpoint(endpoint, String(id)));
+      const response = await api.get<AnyRecord>(detailEndpoint(endpoint, id));
       setSelected(response.data);
       setActionError(null);
     } catch (reason) {
@@ -436,11 +442,13 @@ export function ResourcePage({
     if (!selected) return;
     const allowed = typeof allowDelete === "function" ? allowDelete(selected) : Boolean(allowDelete);
     if (!allowed) return;
+    const id = recordKey(selected);
+    if (!id) return;
     if (!window.confirm(deleteConfirm ?? dictionary.deleteConfirm)) return;
     setActionBusy("delete");
     setActionError(null);
     try {
-      await api.delete(detailEndpoint(endpoint, String(selected.public_id ?? selected.id)));
+      await api.delete(detailEndpoint(endpoint, id));
       if (mutationToasts?.deleteSuccess) toast.success(mutationToasts.deleteSuccess);
       setSelected(null);
       reload();
@@ -570,7 +578,7 @@ export function ResourcePage({
         ) : (
           <>
             <div className="table-wrap resource-table-wrap">
-              <table className="data-table">
+              <table className="data-table" aria-label={dictionary.recordsTable}>
                 <thead>
                   <tr>
                     {columns.map((column) => (
@@ -584,19 +592,27 @@ export function ResourcePage({
                   </tr>
                 </thead>
                 <tbody>
-                  {data.results.map((row, index) => (
-                    <tr key={String(row.id ?? row.public_id ?? index)}>
-                      {columns.map((column) => (
-                        <td key={column.key}>{cellContent(column, row, dictionary, locale)}</td>
-                      ))}
-                      <td>
-                        <button type="button" className="table-action" onClick={() => openDetail(row)}>
-                          <Icon name="eye" />
-                          {dictionary.details}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                  {data.results.map((row, index) => {
+                    const rowKey = recordKey(row) ?? String(index);
+                    return (
+                      <tr key={rowKey}>
+                        {columns.map((column) => (
+                          <td key={column.key}>{cellContent(column, row, dictionary, locale)}</td>
+                        ))}
+                        <td>
+                          <button
+                            type="button"
+                            className="table-action"
+                            aria-label={`${dictionary.details} — ${rowKey}`}
+                            onClick={() => openDetail(row)}
+                          >
+                            <Icon name="eye" />
+                            {dictionary.details}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -604,7 +620,7 @@ export function ResourcePage({
             {showMobileCards ? (
               <ul className="resource-cards">
                 {data.results.map((row, index) => {
-                  const rowKey = String(row.id ?? row.public_id ?? index);
+                  const rowKey = recordKey(row) ?? String(index);
                   return (
                     <li key={rowKey} className="resource-card">
                       <div className="resource-card__body">
@@ -627,6 +643,7 @@ export function ResourcePage({
                       <button
                         type="button"
                         className="table-action resource-card__action"
+                        aria-label={`${dictionary.details} — ${rowKey}`}
                         onClick={() => openDetail(row)}
                       >
                         <Icon name="eye" />
@@ -717,7 +734,7 @@ export function ResourcePage({
                 </Button>
               ) : null}
               {visibleActions.map((action) => {
-                const key = `${action.label}-${String(selected.id ?? selected.public_id ?? "record")}`;
+                const key = `${action.label}-${recordKey(selected) ?? "record"}`;
                 return (
                   <Button
                     key={action.label}
@@ -752,7 +769,8 @@ export function ResourcePage({
           open={editOpen}
           title={editConfig.title}
           fields={editConfig.fields}
-          initialValues={editConfig.fromRow?.(selected)}
+          initialValues={editInitialValues}
+          recordKey={selected ? recordKey(selected) : undefined}
           submitLabel={dictionary.saveChanges}
           busy={formBusy}
           error={formError}
