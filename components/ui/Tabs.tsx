@@ -7,6 +7,16 @@ export interface TabItem {
   label: string;
 }
 
+/** DOM id of a tab button; shared with the panel's `aria-labelledby`. */
+export function tabId(id: string): string {
+  return `tab-${id}`;
+}
+
+/** DOM id of the panel a tab controls; shared with its `aria-controls`. */
+export function tabPanelId(id: string): string {
+  return `panel-${id}`;
+}
+
 export function Tabs({
   items,
   value,
@@ -44,7 +54,8 @@ export function Tabs({
             key={item.id}
             type="button"
             role="tab"
-            id={`tab-${item.id}`}
+            id={tabId(item.id)}
+            aria-controls={tabPanelId(item.id)}
             aria-selected={selected}
             tabIndex={selected ? 0 : -1}
             className={selected ? "active" : undefined}
