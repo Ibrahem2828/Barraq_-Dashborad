@@ -21,6 +21,7 @@ import { toast } from "@/lib/ui/toast";
 import type { AnyRecord } from "@/types/api";
 import { localeTagFor } from "@/lib/i18n/formats";
 import { toIso, toLocalInput } from "@/lib/ui/datetime";
+import { formatBytes } from "@/lib/ui/format";
 
 type AssignmentStatus = "draft" | "published" | "closed";
 
@@ -67,13 +68,6 @@ function submissionStatusLabel(status: string, dictionary: Dictionary): string {
   if (status === "graded") return dictionary.submissionStatusGraded;
   if (status === "late") return dictionary.submissionStatusLate;
   return status || dictionary.submissionStatusSubmitted;
-}
-
-function formatBytes(size?: number): string {
-  if (!size || size < 0) return "";
-  if (size < 1024) return `${size} B`;
-  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
-  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 /**
@@ -439,7 +433,8 @@ export function ClassAssignmentsPanel({ classroom }: { classroom: AnyRecord }) {
                       <ul>
                         {submissions.map((submission) => {
                           const draft = gradeDrafts[submission.id] ?? { grade: "", feedback: "" };
-                          const fileLabel = [submission.original_filename, formatBytes(submission.file_size)]
+                          // `!size` used to keep a zero/NaN size blank; preserve that placeholder.
+                          const fileLabel = [submission.original_filename, formatBytes(submission.file_size || undefined, "")]
                             .filter(Boolean)
                             .join(" · ");
                           return (

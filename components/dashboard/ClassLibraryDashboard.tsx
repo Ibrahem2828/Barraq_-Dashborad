@@ -11,6 +11,7 @@ import { classLibraryDownloadEndpoint, endpoints } from "@/lib/api/endpoints";
 import { beginSessionExpiredRedirect, isUnauthorizedError } from "@/lib/auth/session-expired";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { useDictionary } from "@/lib/i18n/useDictionary";
+import { formatBytes } from "@/lib/ui/format";
 import { toast } from "@/lib/ui/toast";
 import type { AnyRecord } from "@/types/api";
 
@@ -36,13 +37,6 @@ function classroomKey(value: unknown): string {
     return String(record.public_id ?? "");
   }
   return "";
-}
-
-function formatBytes(size: unknown): string {
-  if (typeof size !== "number" || size < 0) return "—";
-  if (size < 1024) return `${size} B`;
-  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
-  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 const characterNames: Record<string, string> = {
