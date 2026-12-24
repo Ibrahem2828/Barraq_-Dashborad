@@ -1,4 +1,5 @@
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import type { AdminMe } from "@/types/api";
 
 export type IconName = "grid" | "users" | "shield" | "book" | "file" | "calendar" | "quiz" | "spark" | "star" | "gem" | "credit" | "support" | "history" | "health";
 
@@ -74,6 +75,31 @@ export const navigationGroups: Array<{
   { id: "ops", labelKey: "navOps", keys: ["subscriptions", "support", "auditLogs"] },
   { id: "system", labelKey: "navSystem", keys: ["system"] }
 ];
+
+/**
+ * Whether a navigation item is reachable for the signed-in admin.
+ *
+ * Mirrors AdminProvider's `can(permission, section)` rule exactly:
+ * - no loaded profile: closed;
+ * - superuser: open;
+ * - a named permission is decisive;
+ * - otherwise a named section decides (an absent section is closed);
+ * - an item carrying neither `permission` nor `section` is open to every
+ *   signed-in admin, preserving today's behavior. That last case is the
+ *   documented navigation-metadata gap (`can(undefined, undefined)`), not an
+ *   endorsement of it: a missing entitlement must stay closed for metadata
+ *   that is present.
+ */
+export function canAccessNavItem(
+  admin: AdminMe | null | undefined,
+  item: Pick<NavItem, "permission" | "section">
+): boolean {
+  if (!admin) return false;
+  if (admin.is_superuser) return true;
+  if (item.permission) return admin.permissions.includes(item.permission);
+  if (item.section) return Boolean(admin.allowed_sections[item.section]);
+  return true;
+}
 
 /** Resolve the navigation access rule for a dashboard pathname. */
 export function matchNavItem(pathname: string, locale: string): NavItem | undefined {

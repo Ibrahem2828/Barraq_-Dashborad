@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { Icon } from "@/components/ui/Icon";
-import { navigation, navigationGroups, type NavItem } from "@/lib/navigation";
+import { canAccessNavItem, navigation, navigationGroups, type NavItem } from "@/lib/navigation";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/types/api";
 import { useAdmin } from "@/components/providers/AdminProvider";
@@ -25,10 +25,10 @@ export function Sidebar({
   onClose: () => void;
 }) {
   const pathname = usePathname();
-  const { admin, loading, can } = useAdmin();
+  const { admin, loading } = useAdmin();
   const base = `/${locale}`;
 
-  const visibleItems = navigation.filter((item) => !loading && can(item.permission, item.section));
+  const visibleItems = navigation.filter((item) => !loading && canAccessNavItem(admin, item));
   const visibleByKey = new Map(visibleItems.map((item) => [item.key, item]));
 
   useEffect(() => {

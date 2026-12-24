@@ -6,7 +6,7 @@ import { useAdmin } from "@/components/providers/AdminProvider";
 import { Button } from "@/components/ui/Button";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
-import { matchNavItem } from "@/lib/navigation";
+import { canAccessNavItem, matchNavItem } from "@/lib/navigation";
 import type { Locale } from "@/types/api";
 
 export function RouteAccessGate({
@@ -19,7 +19,7 @@ export function RouteAccessGate({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const { admin, loading, error, can, reload } = useAdmin();
+  const { admin, loading, error, reload } = useAdmin();
   const item = matchNavItem(pathname, locale);
 
   if (loading) {
@@ -35,7 +35,7 @@ export function RouteAccessGate({
     );
   }
 
-  if (item && !can(item.permission, item.section)) {
+  if (item && !canAccessNavItem(admin, item)) {
     return (
       <div className="error-state" role="alert">
         <div className="error-state__icon" aria-hidden="true">
