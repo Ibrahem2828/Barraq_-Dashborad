@@ -37,7 +37,7 @@ export function EmptyState({
       <div className="empty-state__icon" aria-hidden="true">
         <Icon name="file" />
       </div>
-      <h3>{title ?? dictionary.emptyTitle}</h3>
+      <h2>{title ?? dictionary.emptyTitle}</h2>
       <p>{description ?? dictionary.emptyDescription}</p>
       {action ? (
         <div className="empty-state__action">
@@ -57,7 +57,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
         <Icon name="close" />
       </div>
       <div>
-        <h3>{dictionary.loadFailed}</h3>
+        <h2>{dictionary.loadFailed}</h2>
         <p>{message}</p>
       </div>
       {onRetry ? (

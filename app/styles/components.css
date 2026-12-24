@@ -687,8 +687,8 @@
   background: linear-gradient(160deg, color-mix(in srgb, var(--red) 10%, var(--surface-3)), var(--surface-3));
   border-color: color-mix(in srgb, var(--red) 14%, var(--border));
 }
-.empty-state h3,
-.error-state h3 { margin: 8px 0 4px; font-size: var(--fs-lg); font-weight: var(--fw-extrabold); letter-spacing: -0.02em; }
+.empty-state h2,
+.error-state h2 { margin: 8px 0 4px; font-size: var(--fs-lg); font-weight: var(--fw-extrabold); letter-spacing: -0.02em; }
 .empty-state p,
 .error-state p { margin: 0; color: var(--text-soft); font-size: var(--fs-xs); max-width: 36ch; line-height: var(--lh-relaxed); }
 .error-state { gap: 14px; }

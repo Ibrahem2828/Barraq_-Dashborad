@@ -134,7 +134,7 @@ export function AIUsageDashboard() {
         <div className="ai-usage-grid">
           <Card className="ai-usage-chart">
             <header>
-              <h3>{dictionary.aiUsageDailyTrend}</h3>
+              <h2>{dictionary.aiUsageDailyTrend}</h2>
               <span>
                 {dictionary.aiUsageRangeLabel} {safe.range_days} {dictionary.aiUsageRangeDays}
               </span>
@@ -150,7 +150,7 @@ export function AIUsageDashboard() {
 
           <Card className="ai-usage-by-character">
             <header>
-              <h3>{dictionary.aiUsageByCharacter}</h3>
+              <h2>{dictionary.aiUsageByCharacter}</h2>
             </header>
             <table>
               <tbody>
