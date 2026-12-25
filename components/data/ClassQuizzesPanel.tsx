@@ -20,7 +20,7 @@ import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
 import { toast } from "@/lib/ui/toast";
 import type { AnyRecord } from "@/types/api";
-import { localeTagFor } from "@/lib/i18n/formats";
+import { formatDate, formatNumber } from "@/lib/i18n/formats";
 import { toIso, toLocalInput } from "@/lib/ui/datetime";
 
 type QuizStatus = "draft" | "published" | "archived";
@@ -133,7 +133,6 @@ function classroomKey(value: unknown): string {
 export function ClassQuizzesPanel({ classroom }: { classroom: AnyRecord }) {
   const dictionary = useDictionary();
   const locale = useLocale();
-  const localeTag = localeTagFor(locale);
   const { can } = useAdmin();
   const publicId = String(classroom.public_id ?? "");
   const canView = can("class_work.view");
@@ -541,10 +540,7 @@ export function ClassQuizzesPanel({ classroom }: { classroom: AnyRecord }) {
           {items.map((item) => {
             const quizStatus = String(item.status ?? "draft");
             const dueLabel = item.due_at
-              ? new Date(item.due_at).toLocaleString(localeTag, {
-                  dateStyle: "medium",
-                  timeStyle: "short"
-                })
+              ? formatDate(item.due_at, locale) ?? item.due_at
               : null;
             const questionsOpen = openQuestionsId === item.id;
             const attemptsOpen = openAttemptsId === item.id;
@@ -564,7 +560,7 @@ export function ClassQuizzesPanel({ classroom }: { classroom: AnyRecord }) {
                     </span>
                   ) : null}
                   <span>
-                    {dictionary.classQuizQuestions}: {Number(item.questions_count ?? 0).toLocaleString(localeTag)}
+                    {dictionary.classQuizQuestions}: {formatNumber(Number(item.questions_count ?? 0), locale)}
                   </span>
                 </p>
                 <footer className="announcements-panel__item-foot">
@@ -801,10 +797,8 @@ export function ClassQuizzesPanel({ classroom }: { classroom: AnyRecord }) {
                               <p className="assignments-panel__meta">
                                 {attempt.submitted_at || attempt.started_at ? (
                                   <span>
-                                    {new Date(attempt.submitted_at || attempt.started_at || "").toLocaleString(localeTag, {
-                                      dateStyle: "medium",
-                                      timeStyle: "short"
-                                    })}
+                                    {formatDate(attempt.submitted_at || attempt.started_at || "", locale) ??
+                                      (attempt.submitted_at || attempt.started_at || "")}
                                   </span>
                                 ) : null}
                                 <span>

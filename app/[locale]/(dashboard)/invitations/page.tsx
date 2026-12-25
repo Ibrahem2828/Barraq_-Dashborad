@@ -7,7 +7,7 @@ import { CopyButton } from "@/components/ui/CopyButton";
 import { api } from "@/lib/api/client";
 import { endpoints, invitationRevokeEndpoint } from "@/lib/api/endpoints";
 import { buildJoinLink } from "@/lib/api/join-link";
-import { localeTagFor } from "@/lib/i18n/formats";
+import { formatDate } from "@/lib/i18n/formats";
 import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
 import type { AnyRecord } from "@/types/api";
 
@@ -189,7 +189,7 @@ export default function InvitationsPage() {
           label: dictionary.colExpires,
           render: (row) =>
             row.expires_at ? (
-              new Date(String(row.expires_at)).toLocaleString(localeTagFor(locale))
+              formatDate(String(row.expires_at), locale) ?? String(row.expires_at)
             ) : (
               <span className="muted">{dictionary.neverExpires}</span>
             )

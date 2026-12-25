@@ -12,8 +12,8 @@ import { CHARACTER_NAMES, characterLabel } from "@/lib/ai/characters";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
 import { dashboardKeys } from "@/lib/query/keys";
-import type { AnyRecord } from "@/types/api";
-import { localeTagFor } from "@/lib/i18n/formats";
+import type { AnyRecord, Locale } from "@/types/api";
+import { formatDate, formatNumber } from "@/lib/i18n/formats";
 
 interface Metrics {
   total: number;
@@ -82,12 +82,9 @@ function jobStatusLabel(status: string, dictionary: Dictionary): string {
   }
 }
 
-function formatWhen(value: unknown, localeTag: string): string {
+function formatWhen(value: unknown, locale: Locale): string {
   if (!value) return "—";
-  const date = new Date(String(value));
-  return Number.isNaN(date.getTime())
-    ? String(value)
-    : date.toLocaleString(localeTag, { dateStyle: "medium", timeStyle: "short" });
+  return formatDate(String(value), locale) ?? String(value);
 }
 
 function displayOrDash(value: unknown): string {
@@ -98,7 +95,6 @@ function displayOrDash(value: unknown): string {
 export function AIJobsDashboard() {
   const dictionary = useDictionary();
   const locale = useLocale();
-  const numberLocale = localeTagFor(locale);
 
   const metricsQuery = useQuery({
     queryKey: dashboardKeys.aiJobMetrics,
@@ -121,7 +117,7 @@ export function AIJobsDashboard() {
             <Image src={character.image} alt={character.name} width={92} height={92} />
             <div>
               <span>{character.name}</span>
-              <strong>{metrics ? (counts.get(character.id) ?? 0).toLocaleString(numberLocale) : "—"}</strong>
+              <strong>{metrics ? formatNumber(counts.get(character.id) ?? 0, locale) : "—"}</strong>
               <small>{dictionary.recordedJobs}</small>
             </div>
           </Card>
@@ -131,11 +127,11 @@ export function AIJobsDashboard() {
         <Card className="ai-metrics-strip">
           <div>
             <span>{dictionary.totalJobs}</span>
-            <strong>{safe.total.toLocaleString(numberLocale)}</strong>
+            <strong>{formatNumber(safe.total, locale)}</strong>
           </div>
           <div>
             <span>{dictionary.feedbackCount}</span>
-            <strong>{safe.feedback_count.toLocaleString(numberLocale)}</strong>
+            <strong>{formatNumber(safe.feedback_count, locale)}</strong>
           </div>
           <div>
             <span>{dictionary.avgSatisfaction}</span>
@@ -188,11 +184,11 @@ export function AIJobsDashboard() {
                 </div>
                 <div className="student-detail__stat">
                   <span>{dictionary.createdAt}</span>
-                  <strong>{formatWhen(job.created_at, numberLocale)}</strong>
+                  <strong>{formatWhen(job.created_at, locale)}</strong>
                 </div>
                 <div className="student-detail__stat">
                   <span>{dictionary.completedAt}</span>
-                  <strong>{formatWhen(job.completed_at, numberLocale)}</strong>
+                  <strong>{formatWhen(job.completed_at, locale)}</strong>
                 </div>
               </div>
               {publicId || externalId ? (

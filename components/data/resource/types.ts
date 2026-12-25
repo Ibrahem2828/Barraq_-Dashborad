@@ -25,6 +25,8 @@ export interface RowAction {
   body?: (row: AnyRecord) => unknown;
   ask?: {
     message: string;
+    /** Initial input value; the operator's edit is kept if validation fails. */
+    defaultValue?: string;
     buildBody: (input: string, row: AnyRecord) => unknown;
   };
   /** Opens a textarea/modal composer instead of an in-app prompt. */

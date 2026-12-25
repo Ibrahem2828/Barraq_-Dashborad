@@ -20,7 +20,7 @@ import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
 import { toast } from "@/lib/ui/toast";
 import type { AnyRecord } from "@/types/api";
-import { localeTagFor } from "@/lib/i18n/formats";
+import { formatDate, formatNumber } from "@/lib/i18n/formats";
 import { toIso, toLocalInput } from "@/lib/ui/datetime";
 import { formatBytes } from "@/lib/ui/format";
 
@@ -78,7 +78,6 @@ function submissionStatusLabel(status: string, dictionary: Dictionary): string {
 export function ClassAssignmentsPanel({ classroom }: { classroom: AnyRecord }) {
   const dictionary = useDictionary();
   const locale = useLocale();
-  const localeTag = localeTagFor(locale);
   const { can } = useAdmin();
   const publicId = String(classroom.public_id ?? "");
   const canView = can("class_work.view");
@@ -386,10 +385,7 @@ export function ClassAssignmentsPanel({ classroom }: { classroom: AnyRecord }) {
           {items.map((item) => {
             const assignmentStatus = String(item.status ?? "draft");
             const dueLabel = item.due_at
-              ? new Date(item.due_at).toLocaleString(localeTag, {
-                  dateStyle: "medium",
-                  timeStyle: "short"
-                })
+              ? formatDate(item.due_at, locale) ?? item.due_at
               : null;
             const open = openId === item.id;
             return (
@@ -405,7 +401,7 @@ export function ClassAssignmentsPanel({ classroom }: { classroom: AnyRecord }) {
                   {item.max_points != null ? <span>{item.max_points}</span> : null}
                   {item.allow_late ? <span>{dictionary.assignmentAllowLate}</span> : null}
                   <span>
-                    {dictionary.assignmentSubmissions}: {Number(item.submissions_count ?? 0).toLocaleString(localeTag)}
+                    {dictionary.assignmentSubmissions}: {formatNumber(Number(item.submissions_count ?? 0), locale)}
                   </span>
                 </p>
                 <footer className="announcements-panel__item-foot">
@@ -453,10 +449,7 @@ export function ClassAssignmentsPanel({ classroom }: { classroom: AnyRecord }) {
                               ) : null}
                               {submission.submitted_at ? (
                                 <small>
-                                  {new Date(submission.submitted_at).toLocaleString(localeTag, {
-                                    dateStyle: "medium",
-                                    timeStyle: "short"
-                                  })}
+                                  {formatDate(submission.submitted_at, locale) ?? submission.submitted_at}
                                 </small>
                               ) : null}
                               {submission.text_response ? (

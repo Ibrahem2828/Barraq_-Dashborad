@@ -12,8 +12,8 @@ import { unwrapList } from "@/lib/api/normalize";
 import { characterLabel } from "@/lib/ai/characters";
 import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
 import { dashboardKeys } from "@/lib/query/keys";
-import type { AnyRecord } from "@/types/api";
-import { localeTagFor } from "@/lib/i18n/formats";
+import type { AnyRecord, Locale } from "@/types/api";
+import { formatDate, formatNumber } from "@/lib/i18n/formats";
 
 interface NamedEntity {
   public_id: string;
@@ -70,19 +70,16 @@ function placementNames(value: unknown, empty: string): string {
   return placementList(value).join(" · ") || empty;
 }
 
-function formatScore(value: unknown, localeTag: string): string {
+function formatScore(value: unknown, locale: Locale): string {
   if (value === null || value === undefined || value === "") return "—";
   const n = Number(value);
   if (!Number.isFinite(n)) return "—";
-  return `${n.toLocaleString(localeTag, { maximumFractionDigits: 1 })}%`;
+  return `${formatNumber(n, locale, { maximumFractionDigits: 1 })}%`;
 }
 
-function formatWhen(value: unknown, localeTag: string): string {
+function formatWhen(value: unknown, locale: Locale): string {
   if (!value) return "—";
-  const date = new Date(String(value));
-  return Number.isNaN(date.getTime())
-    ? String(value)
-    : date.toLocaleString(localeTag, { dateStyle: "medium", timeStyle: "short" });
+  return formatDate(String(value), locale) ?? String(value);
 }
 
 function normalizeSummary(payload: Partial<PerformanceSummary> | null | undefined): PerformanceSummary {
@@ -108,7 +105,6 @@ function normalizeSummary(payload: Partial<PerformanceSummary> | null | undefine
 export function StudentPerformanceDashboard() {
   const dictionary = useDictionary();
   const locale = useLocale();
-  const localeTag = localeTagFor(locale);
   const [organizations, setOrganizations] = useState<NamedEntity[]>([]);
   const [classrooms, setClassrooms] = useState<NamedEntity[]>([]);
 
@@ -162,43 +158,43 @@ export function StudentPerformanceDashboard() {
         <div className="metrics-grid">
           <MetricCard
             title={dictionary.studentsCount}
-            value={safe.students_count.toLocaleString(localeTag)}
+            value={formatNumber(safe.students_count, locale)}
             detail={`${dictionary.periodDays}: ${safe.period_days}`}
             icon="users"
             tone="purple"
           />
           <MetricCard
             title={dictionary.activeStudents}
-            value={safe.active_students.toLocaleString(localeTag)}
+            value={formatNumber(safe.active_students, locale)}
             detail={dictionary.ofStudents}
             icon="users"
             tone="green"
           />
           <MetricCard
             title={dictionary.needsAttention}
-            value={safe.needs_attention.toLocaleString(localeTag)}
+            value={formatNumber(safe.needs_attention, locale)}
             detail={dictionary.ofStudents}
             icon="support"
             tone="red"
           />
           <MetricCard
             title={dictionary.averageScore}
-            value={formatScore(safe.average_score, localeTag)}
+            value={formatScore(safe.average_score, locale)}
             detail={dictionary.inThisPeriod}
             icon="quiz"
             tone="blue"
           />
           <MetricCard
             title={dictionary.quizzesSubmitted}
-            value={safe.quizzes_submitted.toLocaleString(localeTag)}
+            value={formatNumber(safe.quizzes_submitted, locale)}
             detail={dictionary.inThisPeriod}
             icon="quiz"
             tone="gold"
           />
           <MetricCard
             title={dictionary.aiRequests}
-            value={safe.ai_requests.toLocaleString(localeTag)}
-            detail={`${safe.ai_completed.toLocaleString(localeTag)} ${dictionary.aiCompletedOf}`}
+            value={formatNumber(safe.ai_requests, locale)}
+            detail={`${formatNumber(safe.ai_completed, locale)} ${dictionary.aiCompletedOf}`}
             icon="spark"
             tone="pink"
           />
@@ -255,7 +251,7 @@ export function StudentPerformanceDashboard() {
             key: "average_score",
             label: dictionary.averageScore,
             mobile: true,
-            render: (row) => formatScore(row.average_score, localeTag)
+            render: (row) => formatScore(row.average_score, locale)
           },
           {
             key: "quizzes_submitted",
@@ -320,19 +316,19 @@ export function StudentPerformanceDashboard() {
               <div className="student-detail__stats">
                 <div className="student-detail__stat">
                   <span>{dictionary.averageScore}</span>
-                  <strong>{formatScore(row.average_score, localeTag)}</strong>
+                  <strong>{formatScore(row.average_score, locale)}</strong>
                 </div>
                 <div className="student-detail__stat">
                   <span>{dictionary.quizzesSubmitted}</span>
-                  <strong>{Number(row.quizzes_submitted ?? 0).toLocaleString(localeTag)}</strong>
+                  <strong>{formatNumber(Number(row.quizzes_submitted ?? 0), locale)}</strong>
                 </div>
                 <div className="student-detail__stat">
                   <span>{dictionary.aiRequests}</span>
-                  <strong>{Number(row.ai_requests ?? 0).toLocaleString(localeTag)}</strong>
+                  <strong>{formatNumber(Number(row.ai_requests ?? 0), locale)}</strong>
                 </div>
                 <div className="student-detail__stat">
                   <span>{dictionary.lastActivity}</span>
-                  <strong>{formatWhen(row.last_activity_at, localeTag)}</strong>
+                  <strong>{formatWhen(row.last_activity_at, locale)}</strong>
                 </div>
               </div>
 
@@ -371,7 +367,7 @@ export function StudentPerformanceDashboard() {
                   <div className="student-detail__chips">
                     {Object.entries(characterCounts).map(([id, count]) => (
                       <span key={id} className="student-detail__chip">
-                        {characterLabel(id)} · {Number(count).toLocaleString(localeTag)}
+                        {characterLabel(id)} · {formatNumber(Number(count), locale)}
                       </span>
                     ))}
                   </div>
@@ -392,7 +388,7 @@ export function StudentPerformanceDashboard() {
                         >
                           <strong>{String(attempt.quiz_title ?? "—")}</strong>
                           <small>
-                            {[attempt.subject ? String(attempt.subject) : null, formatScore(attempt.percentage, localeTag)]
+                            {[attempt.subject ? String(attempt.subject) : null, formatScore(attempt.percentage, locale)]
                               .filter(Boolean)
                               .join(" · ")}
                           </small>
@@ -417,7 +413,7 @@ export function StudentPerformanceDashboard() {
                             {[
                               activity.task_type ? String(activity.task_type) : null,
                               activity.status ? String(activity.status) : null,
-                              formatWhen(activity.created_at, localeTag)
+                              formatWhen(activity.created_at, locale)
                             ]
                               .filter(Boolean)
                               .join(" · ")}

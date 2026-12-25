@@ -13,7 +13,7 @@ import { organizationActionEndpoint } from "@/lib/api/endpoints";
 import { isUnauthorizedError } from "@/lib/auth/session-expired";
 import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
 import type { AdminScope } from "@/types/api";
-import { localeTagFor } from "@/lib/i18n/formats";
+import { formatNumber } from "@/lib/i18n/formats";
 
 interface OrganizationCounts {
   active_students: number;
@@ -38,7 +38,6 @@ interface OrganizationCounts {
 export function OrganizationOverview({ organizations }: { organizations: AdminScope[] }) {
   const dictionary = useDictionary();
   const locale = useLocale();
-  const numberLocale = localeTagFor(locale);
 
   const options = organizations
     .map((scope) => scope.organization)
@@ -103,28 +102,28 @@ export function OrganizationOverview({ organizations }: { organizations: AdminSc
         <div className="metrics-grid">
           <MetricCard
             title={dictionary.activeStudents}
-            value={counts.active_students.toLocaleString(numberLocale)}
+            value={formatNumber(counts.active_students, locale)}
             detail={dictionary.colOrganization}
             icon="users"
             tone="blue"
           />
           <MetricCard
             title={dictionary.classes}
-            value={counts.active_classes.toLocaleString(numberLocale)}
+            value={formatNumber(counts.active_classes, locale)}
             detail={dictionary.statusActive}
             icon="file"
             tone="purple"
           />
           <MetricCard
             title={dictionary.joinRequests}
-            value={counts.pending_join_requests.toLocaleString(numberLocale)}
+            value={formatNumber(counts.pending_join_requests, locale)}
             detail={dictionary.statusPending}
             icon="support"
             tone="gold"
           />
           <MetricCard
             title={dictionary.invitations}
-            value={counts.active_invitations.toLocaleString(numberLocale)}
+            value={formatNumber(counts.active_invitations, locale)}
             detail={dictionary.statusActive}
             icon="spark"
             tone="green"

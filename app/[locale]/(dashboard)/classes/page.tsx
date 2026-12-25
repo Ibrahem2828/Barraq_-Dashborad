@@ -10,7 +10,8 @@ import { ClassQuizzesPanel } from "@/components/data/ClassQuizzesPanel";
 import { ResourcePage } from "@/components/data/ResourcePage";
 import { api } from "@/lib/api/client";
 import { classActionEndpoint, endpoints } from "@/lib/api/endpoints";
-import { useDictionary } from "@/lib/i18n/useDictionary";
+import { formatNumber } from "@/lib/i18n/formats";
+import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
 
 interface OrganizationOption {
   public_id: string;
@@ -52,6 +53,7 @@ function organizationLabel(
  */
 export default function ClassesPage() {
   const dictionary = useDictionary();
+  const locale = useLocale();
   const [organizations, setOrganizations] = useState<OrganizationOption[]>([]);
 
   useEffect(() => {
@@ -97,7 +99,7 @@ export default function ClassesPage() {
               {classroom.code ? <span>{String(classroom.code)}</span> : null}
               {classroom.member_count !== undefined ? (
                 <span>
-                  {Number(classroom.member_count).toLocaleString()} {dictionary.colMembers}
+                  {formatNumber(Number(classroom.member_count), locale)} {dictionary.colMembers}
                 </span>
               ) : null}
             </p>

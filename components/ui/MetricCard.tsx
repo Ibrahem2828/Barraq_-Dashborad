@@ -2,7 +2,7 @@
 
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
-import { localeTagFor } from "@/lib/i18n/formats";
+import { formatNumber } from "@/lib/i18n/formats";
 import { useLocale } from "@/lib/i18n/useDictionary";
 import type { Locale } from "@/types/api";
 
@@ -35,7 +35,7 @@ export function MetricCard({
       <div>
         <span>{title}</span>
         <strong>
-          {typeof value === "number" ? value.toLocaleString(localeTagFor(activeLocale)) : value}
+          {typeof value === "number" ? formatNumber(value, activeLocale) : value}
         </strong>
         <small>{detail}</small>
       </div>

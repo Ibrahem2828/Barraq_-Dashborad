@@ -13,8 +13,8 @@ import { detailEndpoint, endpoints } from "@/lib/api/endpoints";
 import { isUnauthorizedError } from "@/lib/auth/session-expired";
 import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
 import { toast } from "@/lib/ui/toast";
-import type { AnyRecord } from "@/types/api";
-import { localeTagFor } from "@/lib/i18n/formats";
+import type { AnyRecord, Locale } from "@/types/api";
+import { formatDate } from "@/lib/i18n/formats";
 
 interface Announcement {
   id: number;
@@ -38,7 +38,6 @@ interface Paginated<T> {
 export function ClassAnnouncementsPanel({ classroom }: { classroom: AnyRecord }) {
   const dictionary = useDictionary();
   const locale = useLocale();
-  const localeTag = localeTagFor(locale);
   const { can } = useAdmin();
   const publicId = String(classroom.public_id ?? "");
   const canView = can("class_work.view");
@@ -249,7 +248,7 @@ export function ClassAnnouncementsPanel({ classroom }: { classroom: AnyRecord })
               {item.body ? <p>{item.body}</p> : null}
               <footer className="announcements-panel__item-foot">
                 <small>
-                  {[item.created_by_name, formatWhen(item.created_at, localeTag)].filter(Boolean).join(" · ")}
+                  {[item.created_by_name, formatWhen(item.created_at, locale)].filter(Boolean).join(" · ")}
                 </small>
                 {canManage ? (
                   <div className="announcements-panel__item-actions">
@@ -281,10 +280,7 @@ export function ClassAnnouncementsPanel({ classroom }: { classroom: AnyRecord })
   );
 }
 
-function formatWhen(value: string | null | undefined, localeTag: string): string {
+function formatWhen(value: string | null | undefined, locale: Locale): string {
   if (!value) return "";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? value
-    : date.toLocaleString(localeTag, { dateStyle: "medium", timeStyle: "short" });
+  return formatDate(value, locale) ?? value;
 }

@@ -11,7 +11,7 @@ import { characterLabel } from "@/lib/ai/characters";
 import { isUnauthorizedError } from "@/lib/auth/session-expired";
 import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
 import { dashboardKeys } from "@/lib/query/keys";
-import { localeTagFor } from "@/lib/i18n/formats";
+import { formatNumber } from "@/lib/i18n/formats";
 
 interface DailyPoint {
   date: string;
@@ -54,7 +54,6 @@ function normalize(payload: Partial<UsageSummary> | null | undefined): UsageSumm
 export function AIUsageDashboard() {
   const dictionary = useDictionary();
   const locale = useLocale();
-  const numberLocale = localeTagFor(locale);
   const queryClient = useQueryClient();
 
   const result = useQuery({
@@ -102,7 +101,7 @@ export function AIUsageDashboard() {
   }
 
   const safe = result.data;
-  const formatUsd = (value: number) => Number(value)>0 && Number.isFinite(Number(value)) ? "$"+Number(value).toLocaleString(numberLocale,{ minimumFractionDigits:2, maximumFractionDigits:6 }) : "—";
+  const formatUsd = (value: number) => Number(value)>0 && Number.isFinite(Number(value)) ? "$"+formatNumber(Number(value), locale, { minimumFractionDigits:2, maximumFractionDigits:6 }) : "—";
   const maxDailyCost = Math.max(1e-9, ...safe.daily.map((point) => Number(point.cost_usd)||0));
   const hasData = safe.totals.job_count > 0;
 
@@ -120,11 +119,11 @@ export function AIUsageDashboard() {
         </div>
         <div>
           <span>{dictionary.aiUsageTotalTokens}</span>
-          <strong>{safe.totals.total_tokens>0?safe.totals.total_tokens.toLocaleString(numberLocale):"—"}</strong>
+          <strong>{safe.totals.total_tokens>0?formatNumber(safe.totals.total_tokens, locale):"—"}</strong>
         </div>
         <div>
           <span>{dictionary.aiUsageCompletedJobs}</span>
-          <strong>{safe.totals.completed_count.toLocaleString(numberLocale)}</strong>
+          <strong>{formatNumber(safe.totals.completed_count, locale)}</strong>
         </div>
       </Card>
 
@@ -157,7 +156,7 @@ export function AIUsageDashboard() {
                 {safe.by_character.map((row) => (
                   <tr key={row.character}>
                     <td>{characterLabel(row.character)}</td>
-                    <td>{row.job_count.toLocaleString(numberLocale)}</td>
+                    <td>{formatNumber(row.job_count, locale)}</td>
                     <td>{formatUsd(row.cost_usd)}</td>
                   </tr>
                 ))}

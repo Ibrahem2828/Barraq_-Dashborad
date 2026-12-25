@@ -15,7 +15,7 @@ import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
 import { toast } from "@/lib/ui/toast";
 import type { AnyRecord } from "@/types/api";
-import { localeTagFor } from "@/lib/i18n/formats";
+import { formatDate } from "@/lib/i18n/formats";
 import { toIso, toLocalInput } from "@/lib/ui/datetime";
 
 type EventType = "lesson" | "exam" | "other";
@@ -48,7 +48,6 @@ function eventTypeLabel(type: string, dictionary: Dictionary): string {
 export function ClassEventsPanel({ classroom }: { classroom: AnyRecord }) {
   const dictionary = useDictionary();
   const locale = useLocale();
-  const localeTag = localeTagFor(locale);
   const { can } = useAdmin();
   const publicId = String(classroom.public_id ?? "");
   const canView = can("class_work.view");
@@ -286,15 +285,9 @@ export function ClassEventsPanel({ classroom }: { classroom: AnyRecord }) {
                 {item.description ? <p>{item.description}</p> : null}
                 <footer className="announcements-panel__item-foot">
                   <small>
-                    {new Date(item.start_at).toLocaleString(localeTag, {
-                      dateStyle: "medium",
-                      timeStyle: "short"
-                    })}
+                    {formatDate(item.start_at, locale) ?? item.start_at}
                     {item.end_at
-                      ? ` — ${new Date(item.end_at).toLocaleString(localeTag, {
-                          dateStyle: "medium",
-                          timeStyle: "short"
-                        })}`
+                      ? ` — ${formatDate(item.end_at, locale) ?? item.end_at}`
                       : ""}
                   </small>
                   {canManage ? (

@@ -331,6 +331,7 @@ export function ResourcePage({
         <PromptDialog
           open
           message={actions.promptAction.action.ask.message}
+          defaultValue={actions.promptAction.action.ask.defaultValue}
           error={actions.promptError}
           onSubmit={actions.submitActionPrompt}
           onCancel={actions.cancelActionPrompt}
