@@ -32,16 +32,25 @@ export const navigation: NavItem[] = [
   { key: "invitations", href: "/invitations", icon: "file", permission: "invitations.view", section: "invitations" },
   { key: "admins", href: "/admins", icon: "shield", permission: "admins.view", section: "admins" },
   { key: "roles", href: "/roles", icon: "shield", permission: "roles.view", section: "roles" },
-  { key: "education", href: "/education", icon: "book" },
-  { key: "sources", href: "/sources", icon: "file" },
-  { key: "classLibrary", href: "/class-library", icon: "file", permission: "library.view" },
-  { key: "studyPlans", href: "/study-plans", icon: "calendar" },
-  { key: "quizzes", href: "/quizzes", icon: "quiz" },
-  { key: "aiJobs", href: "/ai-jobs", icon: "spark" },
-  { key: "aiFeedback", href: "/ai-feedback", icon: "star" },
-  { key: "aiResults", href: "/ai-results", icon: "gem" },
-  { key: "subscriptions", href: "/subscriptions", icon: "credit" },
-  { key: "support", href: "/support", icon: "support" },
+  // Education lands on the curriculum stages tab (education_stages.view);
+  // the backend publishes no `education_stages` section -- curriculum sits
+  // under the `subjects` section.
+  { key: "education", href: "/education", icon: "book", permission: "education_stages.view", section: "subjects" },
+  { key: "sources", href: "/sources", icon: "file", permission: "sources.view", section: "sources" },
+  { key: "classLibrary", href: "/class-library", icon: "file", permission: "library.view", section: "library" },
+  { key: "studyPlans", href: "/study-plans", icon: "calendar", permission: "study_plans.view", section: "study" },
+  { key: "quizzes", href: "/quizzes", icon: "quiz", permission: "quizzes.view", section: "quizzes" },
+  { key: "aiJobs", href: "/ai-jobs", icon: "spark", permission: "ai_jobs.view", section: "ai" },
+  { key: "aiFeedback", href: "/ai-feedback", icon: "star", permission: "ai_feedback.view", section: "ai" },
+  { key: "aiResults", href: "/ai-results", icon: "gem", permission: "ai_jobs.view", section: "ai" },
+  {
+    key: "subscriptions",
+    href: "/subscriptions",
+    icon: "credit",
+    permission: "subscriptions.view",
+    section: "subscriptions"
+  },
+  { key: "support", href: "/support", icon: "support", permission: "support.view", section: "support" },
   { key: "auditLogs", href: "/audit-logs", icon: "history", permission: "audit_logs.view", section: "audit_logs" },
   { key: "system", href: "/system", icon: "health", permission: "system.health", section: "system" }
 ];
@@ -85,10 +94,9 @@ export const navigationGroups: Array<{
  * - a named permission is decisive;
  * - otherwise a named section decides (an absent section is closed);
  * - an item carrying neither `permission` nor `section` is open to every
- *   signed-in admin, preserving today's behavior. That last case is the
- *   documented navigation-metadata gap (`can(undefined, undefined)`), not an
- *   endorsement of it: a missing entitlement must stay closed for metadata
- *   that is present.
+ *   signed-in admin, preserving the historic `can(undefined, undefined)`
+ *   behavior. Every shipped navigation item now declares both fields (the
+ *   contract test enforces it), so no menu entry relies on that fallback.
  */
 export function canAccessNavItem(
   admin: AdminMe | null | undefined,
