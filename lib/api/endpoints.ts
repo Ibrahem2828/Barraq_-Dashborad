@@ -6,6 +6,8 @@ export const endpoints = {
     insightStudents: "admin/insights/students/",
     payments: "admin/payments/",
     paymentExport: "admin/payments/export/",
+    tokenPolicy: "admin/token-policy/",
+    tokenPackages: "admin/token-packages/",
     health: "admin/system/health/",
     users: "admin/users/",
     admins: "admin/admin-users/",
