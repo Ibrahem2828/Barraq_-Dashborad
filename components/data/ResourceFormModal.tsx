@@ -6,6 +6,9 @@ import { Modal } from "@/components/ui/Modal";
 import { useDictionary } from "@/lib/i18n/useDictionary";
 import { nativeTextValue } from "@/lib/auth/native-form";
 import { buildInitialValues, formSeedKey } from "@/lib/ui/form-seed";
+import { valuesToPayload } from "@/lib/ui/form-payload";
+
+export { valuesToPayload };
 
 export type FormValue = string | number | boolean | File | null;
 export type FormValues = Record<string, FormValue>;
@@ -183,33 +186,4 @@ export function ResourceFormModal({
       </form>
     </Modal>
   );
-}
-
-export function valuesToPayload(values: FormValues, fields: FormField[]): Record<string, unknown> {
-  const payload: Record<string, unknown> = {};
-  for (const field of fields) {
-    const raw = values[field.key];
-    if (field.type === "file") {
-      if (raw instanceof File) payload[field.key] = raw;
-      continue;
-    }
-    if (field.type === "checkbox") {
-      payload[field.key] = Boolean(raw);
-      continue;
-    }
-    if (field.type === "number") {
-      const text = String(raw ?? "").trim();
-      if (!text) {
-        if (!field.required) continue;
-        payload[field.key] = null;
-      } else {
-        payload[field.key] = Number(text);
-      }
-      continue;
-    }
-    const text = String(raw ?? "").trim();
-    if (!text && !field.required) continue;
-    payload[field.key] = text;
-  }
-  return payload;
 }

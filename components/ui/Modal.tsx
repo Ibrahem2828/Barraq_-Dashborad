@@ -14,6 +14,13 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])'
 ].join(",");
 
+/**
+ * Open dialogs, innermost last. Only the topmost dialog reacts to
+ * Escape/Tab, so a confirmation opened above a record's detail modal does not
+ * fight it for the focus trap or close both at once.
+ */
+const modalStack: symbol[] = [];
+
 export function Modal({
   open,
   title,
@@ -43,9 +50,12 @@ export function Modal({
 
   useEffect(() => {
     if (!open) return;
+    const token = Symbol("modal");
+    modalStack.push(token);
     const previous = document.activeElement as HTMLElement | null;
     (initialFocusRef?.current ?? closeRef.current)?.focus();
     const handler = (event: KeyboardEvent) => {
+      if (modalStack[modalStack.length - 1] !== token) return;
       if (event.key === "Escape") {
         onCloseRef.current();
         return;
@@ -77,8 +87,10 @@ export function Modal({
     document.body.style.overflow = "hidden";
     return () => {
       document.removeEventListener("keydown", handler);
-      document.body.style.overflow = "";
-      previous?.focus?.();
+      const index = modalStack.indexOf(token);
+      if (index !== -1) modalStack.splice(index, 1);
+      if (modalStack.length === 0) document.body.style.overflow = "";
+      if (previous?.isConnected) previous.focus();
     };
   }, [open, initialFocusRef]);
 

@@ -20,3 +20,26 @@ export const EN_LOCALE_TAG = "en-US";
 export function localeTagFor(locale: string): string {
   return locale === "en" ? EN_LOCALE_TAG : AR_LOCALE_TAG;
 }
+
+/** Format a number for the active locale (grouping and decimals, Latin digits). */
+export function formatNumber(
+  value: number,
+  locale: string,
+  options?: Intl.NumberFormatOptions
+): string {
+  return value.toLocaleString(localeTagFor(locale), options);
+}
+
+/**
+ * Format a date/time for the active locale. Returns `null` for an unparseable
+ * value so the caller can decide whether to keep the raw text or show a dash.
+ */
+export function formatDate(
+  value: string | number | Date,
+  locale: string,
+  options: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" }
+): string | null {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleString(localeTagFor(locale), options);
+}

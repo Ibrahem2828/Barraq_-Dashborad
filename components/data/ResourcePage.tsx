@@ -1,165 +1,57 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
-import { api } from "@/lib/api/client";
-import { detailEndpoint } from "@/lib/api/endpoints";
-import { Badge } from "@/components/ui/Badge";
+import { useMemo, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Icon } from "@/components/ui/Icon";
-import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { EmptyState, ErrorState, LoadingState } from "@/components/ui/States";
+import { PromptDialog } from "@/components/ui/PromptDialog";
+import { EmptyState, ErrorState } from "@/components/ui/States";
 import { TableSkeleton } from "@/components/ui/Skeleton";
-import {
-  ResourceFormModal,
-  valuesToPayload,
-  type FormField,
-  type FormValues
-} from "@/components/data/ResourceFormModal";
-import { useResource } from "@/components/data/useResource";
-import { apiErrorMessage } from "@/lib/api/error-messages";
+import { ResourceFormModal } from "@/components/data/ResourceFormModal";
+import { useResourceActions } from "@/components/data/useResourceActions";
+import { useResourceList } from "@/components/data/useResourceList";
+import { ResourceActions } from "@/components/data/resource/ResourceActions";
+import { ResourceCards } from "@/components/data/resource/ResourceCards";
+import { ResourceDetailPanel } from "@/components/data/resource/ResourceDetailPanel";
+import { ResourcePagination } from "@/components/data/resource/ResourcePagination";
+import { ResourceTable } from "@/components/data/resource/ResourceTable";
+import { ResourceToolbar } from "@/components/data/resource/ResourceToolbar";
+import type {
+  Column,
+  CreateConfig,
+  EditConfig,
+  FilterConfig,
+  FilterOption,
+  MutateConfig,
+  MutationToastConfig,
+  RowAction
+} from "@/components/data/resource/types";
 import { recordKey } from "@/lib/api/record-key";
-import { isUnauthorizedError } from "@/lib/auth/session-expired";
 import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
-import type { Dictionary } from "@/lib/i18n/dictionaries";
-import { toast } from "@/lib/ui/toast";
-import type { AnyRecord, Locale } from "@/types/api";
-import { localeTagFor } from "@/lib/i18n/formats";
+import type { AnyRecord } from "@/types/api";
 
-export interface Column {
-  key: string;
-  label: string;
-  type?: "text" | "date" | "status" | "number" | "user" | "json";
-  render?: (row: AnyRecord) => ReactNode;
-  /**
-   * Opt-in mobile card field when `mobileCards` is enabled on ResourcePage.
-   * `"title"` = primary heading; `true` = secondary field on the card.
-   */
-  mobile?: boolean | "title";
-}
+export type {
+  Column,
+  CreateConfig,
+  EditConfig,
+  FilterConfig,
+  FilterOption,
+  MutateConfig,
+  MutationToastConfig,
+  RowAction
+};
 
-export interface RowAction {
-  label: string;
-  variant?: "primary" | "secondary" | "danger" | "ghost";
-  visible?: (row: AnyRecord) => boolean;
-  endpoint: (row: AnyRecord) => string;
-  method?: "POST" | "PATCH" | "DELETE";
-  body?: (row: AnyRecord) => unknown;
-  ask?: {
-    message: string;
-    buildBody: (input: string, row: AnyRecord) => unknown;
-  };
-  /** Opens a textarea/modal composer instead of window.prompt. */
-  compose?: {
-    title: string;
-    label: string;
-    placeholder?: string;
-    buildBody: (input: string, row: AnyRecord) => unknown;
-  };
-  /**
-   * Opens a multi-field form (validated by `buildBody`, which may throw an
-   * Error whose message is shown inline) instead of a single prompt.
-   * Errors stay inside the form; `successMessage` picks the toast from the
-   * response, so a repeated request can say it changed nothing.
-   */
-  form?: {
-    title: string;
-    fields: FormField[];
-    submitLabel?: string;
-    buildBody: (values: FormValues, row: AnyRecord) => unknown;
-    successMessage?: (response: unknown) => string | undefined;
-  };
-  confirm?: string;
-  /** Opt-in: toast on success; API errors use toast instead of inline. */
-  successToast?: string;
-}
-
-export interface FilterOption {
-  label: string;
-  value: string;
-}
-
-export interface FilterConfig {
-  key: string;
-  label: string;
-  options: FilterOption[];
-  /** Label of the empty choice; "all" unless the endpoint applies a default (e.g. "last 30 days"). */
-  emptyLabel?: string;
-}
-
-export interface MutateConfig {
-  title: string;
-  fields: FormField[];
-  /** Default PATCH for edit. Use PUT when the contract requires it. */
-  method?: "PATCH" | "PUT";
-  toBody?: (values: FormValues, row?: AnyRecord | null) => unknown;
-  fromRow?: (row: AnyRecord) => FormValues;
-  allow?: (row: AnyRecord) => boolean;
-}
-
-/** Opt-in toast feedback for create/update/delete. Off by default for all resources. */
-export interface MutationToastConfig {
-  createSuccess?: string;
-  updateSuccess?: string;
-  deleteSuccess?: string;
-}
-
-function valueAt(row: AnyRecord, key: string): unknown {
-  return key.split(".").reduce<unknown>(
-    (current, part) => (current && typeof current === "object" ? (current as AnyRecord)[part] : undefined),
-    row
-  );
-}
-
-function localeTag(locale: Locale) {
-  return localeTagFor(locale);
-}
-
-function formatValue(
-  value: unknown,
-  type: Column["type"],
-  dictionary: Dictionary,
-  locale: Locale
-): ReactNode {
-  const tag = localeTag(locale);
-  if (value === null || value === undefined || value === "") return <span className="muted">—</span>;
-  if (type === "status") return <Badge value={value} />;
-  if (type === "date") {
-    const date = new Date(String(value));
-    return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString(tag, { dateStyle: "medium", timeStyle: "short" });
-  }
-  if (type === "number") return Number(value).toLocaleString(tag);
-  if (type === "user" && typeof value === "object") {
-    const user = value as AnyRecord;
-    return (
-      <div className="user-cell">
-        <span className="avatar" aria-hidden="true">
-          {String(user.full_name ?? user.email ?? "?").slice(0, 1)}
-        </span>
-        <span>
-          <strong>{String(user.full_name ?? "—")}</strong>
-          <small>{String(user.email ?? "")}</small>
-        </span>
-      </div>
-    );
-  }
-  if (type === "json") return <code className="json-preview">{JSON.stringify(value)}</code>;
-  if (typeof value === "boolean") return value ? dictionary.yes : dictionary.no;
-  if (Array.isArray(value)) return value.join(locale === "en" ? ", " : "، ");
-  if (typeof value === "object") return JSON.stringify(value);
-  return String(value);
-}
-
-function cellContent(
-  column: Column,
-  row: AnyRecord,
-  dictionary: Dictionary,
-  locale: Locale
-): ReactNode {
-  return column.render ? column.render(row) : formatValue(valueAt(row, column.key), column.type, dictionary, locale);
-}
-
+/**
+ * Endpoint-driven list page: search/filter/sort/paginate, a record detail
+ * modal with row actions, and create/edit/delete forms.
+ *
+ * This module is composition only. List state lives in `useResourceList`,
+ * mutation/dialog state in `useResourceActions`, pure formatting and payload
+ * rules in `lib/ui/format-value.ts` and `lib/ui/resource-actions.ts`, and the
+ * markup in `components/data/resource/*`.
+ */
 export function ResourcePage({
   title,
   description,
@@ -223,38 +115,17 @@ export function ResourcePage({
 }) {
   const dictionary = useDictionary();
   const locale = useLocale();
-  const sortOptions = orderingOptions ?? [
-    { value: "-created_at", label: dictionary.newest },
-    { value: "created_at", label: dictionary.oldest },
-    { value: "id", label: dictionary.idAsc },
-    { value: "-id", label: dictionary.idDesc }
-  ];
-  const [search, setSearch] = useState("");
-  const [searchInput, setSearchInput] = useState("");
-  const [ordering, setOrdering] = useState(defaultOrdering);
-  const [page, setPage] = useState(1);
-  const [filterValues, setFilterValues] = useState<Record<string, string>>({});
-  const [selected, setSelected] = useState<AnyRecord | null>(null);
-  const [actionBusy, setActionBusy] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [createOpen, setCreateOpen] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
-  const [formBusy, setFormBusy] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [compose, setCompose] = useState<{ action: RowAction; row: AnyRecord } | null>(null);
-  const [formAction, setFormAction] = useState<{ action: RowAction; row: AnyRecord } | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
-
-  // An empty result under a search or filter means something different from
-  // an empty resource, and deserves different words.
-  const filtered = Boolean(search) || Object.values(filterValues).some(Boolean);
-
-  const query = useMemo(
-    () => ({ search, ordering, page, page_size: pageSize, ...filterValues }),
-    [search, ordering, page, pageSize, filterValues]
-  );
-  const { data, loading, error, reload } = useResource(endpoint, query);
-  const pages = Math.max(1, Math.ceil(data.count / pageSize));
+  const list = useResourceList({ endpoint, pageSize, defaultOrdering, orderingOptions, dictionary });
+  const actions = useResourceActions({
+    endpoint,
+    rowActions,
+    createConfig,
+    editConfig,
+    allowDelete,
+    hydrateDetail,
+    mutationToasts,
+    reload: list.reload
+  });
 
   const mobileTitleColumn = useMemo(
     () => (mobileCards ? columns.find((column) => column.mobile === "title") : undefined),
@@ -265,208 +136,7 @@ export function ResourcePage({
     [columns, mobileCards]
   );
   const showMobileCards = Boolean(mobileCards && (mobileTitleColumn || mobileFields.length));
-  const editInitialValues = useMemo(
-    () => (selected && editConfig?.fromRow ? editConfig.fromRow(selected) : undefined),
-    [selected, editConfig]
-  );
-
-  async function executeAction(action: RowAction, row: AnyRecord, bodyOverride?: unknown): Promise<boolean> {
-    if (action.confirm && bodyOverride === undefined && !window.confirm(action.confirm)) return false;
-
-    let body: unknown = bodyOverride ?? action.body?.(row);
-    if (bodyOverride === undefined && action.ask) {
-      const input = window.prompt(action.ask.message);
-      if (input === null) return false;
-      const trimmed = input.trim();
-      if (!trimmed) {
-        setActionError(dictionary.promptRequired);
-        return false;
-      }
-      try {
-        body = action.ask.buildBody(trimmed, row);
-      } catch (reason) {
-        setActionError(reason instanceof Error ? reason.message : dictionary.actionFailed);
-        return false;
-      }
-    }
-
-    if (bodyOverride === undefined && action.compose) {
-      setCompose({ action, row });
-      return false;
-    }
-
-    if (bodyOverride === undefined && action.form) {
-      setFormError(null);
-      setFormAction({ action, row });
-      return false;
-    }
-
-    const key = `${action.label}-${recordKey(row) ?? "record"}`;
-    setActionBusy(key);
-    setActionError(null);
-    try {
-      const target = action.endpoint(row);
-      const method = action.method ?? "POST";
-      let responseData: unknown;
-      if (method === "PATCH") responseData = (await api.patch(target, body ?? {})).data;
-      else if (method === "DELETE") await api.delete(target);
-      else responseData = (await api.post(target, body)).data;
-      const successMessage = action.form?.successMessage?.(responseData) ?? action.successToast;
-      if (successMessage) toast.success(successMessage);
-      setSelected(null);
-      setCompose(null);
-      setFormAction(null);
-      reload();
-      return true;
-    } catch (reason) {
-      if (isUnauthorizedError(reason)) return false;
-      const message = apiErrorMessage(reason, dictionary, dictionary.actionFailed);
-      if (action.successToast) {
-        toast.error(message);
-      } else {
-        setActionError(message);
-        setFormError(message);
-      }
-      return false;
-    } finally {
-      setActionBusy(null);
-    }
-  }
-
-  async function submitCreate(values: FormValues) {
-    if (!createConfig) return;
-    setFormBusy(true);
-    setFormError(null);
-    try {
-      const body = createConfig.toBody?.(values) ?? valuesToPayload(values, createConfig.fields);
-      await api.post(endpoint, body);
-      if (mutationToasts?.createSuccess) toast.success(mutationToasts.createSuccess);
-      setCreateOpen(false);
-      reload();
-    } catch (reason) {
-      if (isUnauthorizedError(reason)) return;
-      const message = apiErrorMessage(reason, dictionary, dictionary.actionFailed);
-      if (mutationToasts) toast.error(message);
-      else setFormError(message);
-    } finally {
-      setFormBusy(false);
-    }
-  }
-
-  async function submitEdit(values: FormValues) {
-    if (!editConfig || !selected) return;
-    const id = recordKey(selected);
-    if (!id) return;
-    setFormBusy(true);
-    setFormError(null);
-    try {
-      const body = editConfig.toBody?.(values, selected) ?? valuesToPayload(values, editConfig.fields);
-      const target = detailEndpoint(endpoint, id);
-      if (editConfig.method === "PUT") await api.put(target, body);
-      else await api.patch(target, body);
-      if (mutationToasts?.updateSuccess) toast.success(mutationToasts.updateSuccess);
-      setEditOpen(false);
-      setSelected(null);
-      reload();
-    } catch (reason) {
-      if (isUnauthorizedError(reason)) return;
-      const message = apiErrorMessage(reason, dictionary, dictionary.actionFailed);
-      if (mutationToasts) toast.error(message);
-      else setFormError(message);
-    } finally {
-      setFormBusy(false);
-    }
-  }
-
-  async function submitCompose(values: FormValues) {
-    if (!compose?.action.compose) return;
-    const input = String(values.message ?? "").trim();
-    if (!input) {
-      setFormError(dictionary.promptRequired);
-      return;
-    }
-    setFormBusy(true);
-    setFormError(null);
-    try {
-      const body = compose.action.compose.buildBody(input, compose.row);
-      const ok = await executeAction(compose.action, compose.row, body);
-      if (!ok) return;
-    } finally {
-      setFormBusy(false);
-    }
-  }
-
-  async function submitFormAction(values: FormValues) {
-    if (!formAction?.action.form) return;
-    setFormBusy(true);
-    setFormError(null);
-    try {
-      let body: unknown;
-      try {
-        body = formAction.action.form.buildBody(values, formAction.row);
-      } catch (reason) {
-        setFormError(reason instanceof Error ? reason.message : dictionary.actionFailed);
-        return;
-      }
-      await executeAction(formAction.action, formAction.row, body);
-    } finally {
-      setFormBusy(false);
-    }
-  }
-
-  async function refreshDetail(row: AnyRecord = selected as AnyRecord) {
-    if (!row) return;
-    const id = recordKey(row);
-    if (!id) return;
-    setDetailLoading(true);
-    try {
-      const response = await api.get<AnyRecord>(detailEndpoint(endpoint, id));
-      setSelected(response.data);
-      setActionError(null);
-    } catch (reason) {
-      if (isUnauthorizedError(reason)) return;
-      setActionError(reason instanceof Error ? reason.message : dictionary.actionFailed);
-    } finally {
-      setDetailLoading(false);
-    }
-  }
-
-  async function openDetail(row: AnyRecord) {
-    setSelected(row);
-    setActionError(null);
-    if (!hydrateDetail) return;
-    await refreshDetail(row);
-  }
-
-  async function deleteSelected() {
-    if (!selected) return;
-    const allowed = typeof allowDelete === "function" ? allowDelete(selected) : Boolean(allowDelete);
-    if (!allowed) return;
-    const id = recordKey(selected);
-    if (!id) return;
-    if (!window.confirm(deleteConfirm ?? dictionary.deleteConfirm)) return;
-    setActionBusy("delete");
-    setActionError(null);
-    try {
-      await api.delete(detailEndpoint(endpoint, id));
-      if (mutationToasts?.deleteSuccess) toast.success(mutationToasts.deleteSuccess);
-      setSelected(null);
-      reload();
-    } catch (reason) {
-      if (isUnauthorizedError(reason)) return;
-      const message = reason instanceof Error ? reason.message : dictionary.actionFailed;
-      if (mutationToasts) toast.error(message);
-      else setActionError(message);
-    } finally {
-      setActionBusy(null);
-    }
-  }
-
-  const visibleActions = selected ? rowActions.filter((action) => action.visible?.(selected) ?? true) : [];
-  const canEdit = Boolean(selected && editConfig && (editConfig.allow?.(selected) ?? true));
-  const canDelete = Boolean(
-    selected && (typeof allowDelete === "function" ? allowDelete(selected) : Boolean(allowDelete))
-  );
+  const selected = actions.selected;
 
   return (
     <>
@@ -476,16 +146,9 @@ export function ResourcePage({
         actions={
           <>
             {createConfig ? (
-              <Button
-                onClick={() => {
-                  setFormError(null);
-                  setCreateOpen(true);
-                }}
-              >
-                {createLabel ?? dictionary.createRecord}
-              </Button>
+              <Button onClick={actions.openCreate}>{createLabel ?? dictionary.createRecord}</Button>
             ) : null}
-            <Button variant="secondary" onClick={reload}>
+            <Button variant="secondary" onClick={list.reload}>
               <Icon name="refresh" />
               {dictionary.refresh}
             </Button>
@@ -493,323 +156,196 @@ export function ResourcePage({
         }
       />
       <Card className={showMobileCards ? "resource-panel resource-panel--cards" : "resource-panel"}>
-        {actionError ? (
+        {actions.actionError ? (
           <div className="inline-error" role="alert">
-            {actionError}
+            {actions.actionError}
           </div>
         ) : null}
-        <form
-          className="toolbar"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setPage(1);
-            setSearch(searchInput.trim());
-          }}
-        >
-          <label className="search-box">
-            <Icon name="search" />
-            <input
-              value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
-              placeholder={dictionary.searchRecords}
-              aria-label={dictionary.searchRecordsAria}
-            />
-            <button type="submit">{dictionary.searchAction}</button>
-          </label>
-          <div className="filters">
-            {filters.map((filter) => (
-              <label key={filter.key}>
-                <span>{filter.label}</span>
-                <select
-                  value={filterValues[filter.key] ?? ""}
-                  aria-label={filter.label}
-                  onChange={(event) => {
-                    setPage(1);
-                    setFilterValues((current) => ({ ...current, [filter.key]: event.target.value }));
-                  }}
-                >
-                  <option value="">{filter.emptyLabel ?? dictionary.all}</option>
-                  {filter.options.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ))}
-            <label>
-              <span>{dictionary.ordering}</span>
-              <select
-                value={ordering}
-                aria-label={dictionary.ordering}
-                onChange={(event) => {
-                  setPage(1);
-                  setOrdering(event.target.value);
-                }}
-              >
-                {sortOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-        </form>
-        {loading ? (
+        <ResourceToolbar
+          dictionary={dictionary}
+          searchInput={list.searchInput}
+          onSearchInputChange={list.setSearchInput}
+          onSearchSubmit={list.submitSearch}
+          filters={filters}
+          filterValues={list.filterValues}
+          onFilterChange={list.changeFilter}
+          ordering={list.ordering}
+          orderingOptions={list.sortOptions}
+          onOrderingChange={list.changeOrdering}
+        />
+        {list.loading ? (
           // Shaped like the table it replaces: no jump when the rows land,
           // and the reader already knows where to look.
           <TableSkeleton columns={columns.length + 1} rows={Math.min(pageSize, 6)} label={dictionary.loading} />
-        ) : error ? (
-          <ErrorState message={error} onRetry={reload} />
-        ) : data.results.length === 0 ? (
+        ) : list.error ? (
+          <ErrorState message={list.error} onRetry={list.reload} />
+        ) : list.data.results.length === 0 ? (
           <EmptyState
-            title={filtered ? dictionary.emptyTitle : emptyState?.title}
-            description={filtered ? dictionary.emptyDescription : emptyState?.description}
+            title={list.filtered ? dictionary.emptyTitle : emptyState?.title}
+            description={list.filtered ? dictionary.emptyDescription : emptyState?.description}
             // The create action is offered only when the list is genuinely
             // empty. Under an active filter the fix is to clear the filter,
             // not to add a record the operator may already have.
             action={
-              !filtered && createConfig
-                ? { label: createConfig.title, onClick: () => setCreateOpen(true) }
+              !list.filtered && createConfig
+                ? { label: createConfig.title, onClick: actions.openCreate }
                 : undefined
             }
           />
         ) : (
           <>
-            <div className="table-wrap resource-table-wrap">
-              <table className="data-table" aria-label={dictionary.recordsTable}>
-                <thead>
-                  <tr>
-                    {columns.map((column) => (
-                      <th key={column.key} scope="col">
-                        {column.label}
-                      </th>
-                    ))}
-                    <th className="actions-column" scope="col">
-                      {dictionary.actions}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.results.map((row, index) => {
-                    const rowKey = recordKey(row) ?? String(index);
-                    return (
-                      <tr key={rowKey}>
-                        {columns.map((column) => (
-                          <td key={column.key}>{cellContent(column, row, dictionary, locale)}</td>
-                        ))}
-                        <td>
-                          <button
-                            type="button"
-                            className="table-action"
-                            aria-label={`${dictionary.details} — ${rowKey}`}
-                            onClick={() => openDetail(row)}
-                          >
-                            <Icon name="eye" />
-                            {dictionary.details}
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-
+            <ResourceTable
+              columns={columns}
+              rows={list.data.results}
+              dictionary={dictionary}
+              locale={locale}
+              onOpenDetail={actions.openDetail}
+            />
             {showMobileCards ? (
-              <ul className="resource-cards">
-                {data.results.map((row, index) => {
-                  const rowKey = recordKey(row) ?? String(index);
-                  return (
-                    <li key={rowKey} className="resource-card">
-                      <div className="resource-card__body">
-                        {mobileTitleColumn ? (
-                          <h3 className="resource-card__title">
-                            {cellContent(mobileTitleColumn, row, dictionary, locale)}
-                          </h3>
-                        ) : null}
-                        {mobileFields.length ? (
-                          <dl className="resource-card__fields">
-                            {mobileFields.map((column) => (
-                              <div key={column.key} className="resource-card__field">
-                                <dt>{column.label}</dt>
-                                <dd>{cellContent(column, row, dictionary, locale)}</dd>
-                              </div>
-                            ))}
-                          </dl>
-                        ) : null}
-                      </div>
-                      <button
-                        type="button"
-                        className="table-action resource-card__action"
-                        aria-label={`${dictionary.details} — ${rowKey}`}
-                        onClick={() => openDetail(row)}
-                      >
-                        <Icon name="eye" />
-                        {dictionary.details}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+              <ResourceCards
+                titleColumn={mobileTitleColumn}
+                fields={mobileFields}
+                rows={list.data.results}
+                dictionary={dictionary}
+                locale={locale}
+                onOpenDetail={actions.openDetail}
+              />
             ) : null}
           </>
         )}
-        <footer className="pagination">
-          <span>
-            {data.count.toLocaleString(localeTag(locale))} {dictionary.records}
-          </span>
-          <div>
-            <Button size="sm" variant="ghost" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>
-              {dictionary.previous}
-            </Button>
-            <span>
-              {dictionary.page} {page} {dictionary.pageOf} {pages}
-            </span>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={page >= pages}
-              onClick={() => setPage((value) => Math.min(pages, value + 1))}
-            >
-              {dictionary.next}
-            </Button>
-          </div>
-        </footer>
+        <ResourcePagination
+          count={list.data.count}
+          page={list.page}
+          pages={list.pages}
+          dictionary={dictionary}
+          locale={locale}
+          onPrevious={list.previousPage}
+          onNext={list.nextPage}
+        />
       </Card>
 
-      <Modal
-        open={Boolean(selected)}
+      <ResourceDetailPanel
+        selected={selected}
         title={selected && detailTitle ? detailTitle(selected) : dictionary.recordDetails}
-        onClose={() => setSelected(null)}
-      >
-        {selected ? (
-          <>
-            {detailLoading ? <LoadingState /> : null}
-            {hideDefaultDetail ? null : (
-            <dl className="record-details">
-              {Object.entries(selected)
-                .filter(([key]) => !detailOmitKeys.includes(key) && key !== "messages")
-                .map(([key, value]) => (
-                <div key={key}>
-                  <dt>{key}</dt>
-                  <dd>
-                    {formatValue(
-                      value,
-                      typeof value === "object"
-                        ? "json"
-                        : key.includes("date") || key.endsWith("_at")
-                          ? "date"
-                          : key === "status"
-                            ? "status"
-                            : "text",
-                      dictionary,
-                      locale
-                    )}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            )}
-            {renderDetailExtra?.(selected, {
-              refreshDetail: () => refreshDetail(selected),
-              detailLoading
-            })}
-            <div className="record-actions">
-              {canEdit ? (
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    setFormError(null);
-                    setEditOpen(true);
-                  }}
-                >
-                  {dictionary.editRecord}
-                </Button>
-              ) : null}
-              {canDelete ? (
-                <Button variant="danger" disabled={actionBusy !== null} onClick={deleteSelected}>
-                  {actionBusy === "delete" ? dictionary.executing : dictionary.deleteRecord}
-                </Button>
-              ) : null}
-              {visibleActions.map((action) => {
-                const key = `${action.label}-${recordKey(selected) ?? "record"}`;
-                return (
-                  <Button
-                    key={action.label}
-                    variant={action.variant ?? "secondary"}
-                    disabled={actionBusy !== null}
-                    onClick={() => executeAction(action, selected)}
-                  >
-                    {actionBusy === key ? dictionary.executing : action.label}
-                  </Button>
-                );
-              })}
-            </div>
-          </>
-        ) : null}
-      </Modal>
+        detailLoading={actions.detailLoading}
+        omitKeys={detailOmitKeys}
+        hideDefaultDetail={hideDefaultDetail}
+        dictionary={dictionary}
+        locale={locale}
+        onClose={actions.closeDetail}
+        renderExtra={(row) =>
+          renderDetailExtra?.(row, {
+            refreshDetail: () => actions.refreshDetail(row),
+            detailLoading: actions.detailLoading
+          })
+        }
+        renderActions={(row) => (
+          <ResourceActions
+            row={row}
+            actions={actions.visibleActions}
+            canEdit={actions.canEdit}
+            canDelete={actions.canDelete}
+            busyKey={actions.actionBusy}
+            dictionary={dictionary}
+            onEdit={actions.openEdit}
+            onDelete={actions.requestDelete}
+            onAction={actions.requestAction}
+          />
+        )}
+      />
 
       {createConfig ? (
         <ResourceFormModal
-          open={createOpen}
+          open={actions.createOpen}
           title={createConfig.title}
           fields={createConfig.fields}
           submitLabel={dictionary.createRecord}
-          busy={formBusy}
-          error={formError}
-          onClose={() => setCreateOpen(false)}
-          onSubmit={submitCreate}
+          busy={actions.formBusy}
+          error={actions.formError}
+          onClose={actions.closeCreate}
+          onSubmit={actions.submitCreate}
         />
       ) : null}
 
       {editConfig && selected ? (
         <ResourceFormModal
-          open={editOpen}
+          open={actions.editOpen}
           title={editConfig.title}
           fields={editConfig.fields}
-          initialValues={editInitialValues}
+          initialValues={actions.editInitialValues}
           recordKey={selected ? recordKey(selected) : undefined}
           submitLabel={dictionary.saveChanges}
-          busy={formBusy}
-          error={formError}
-          onClose={() => setEditOpen(false)}
-          onSubmit={submitEdit}
+          busy={actions.formBusy}
+          error={actions.formError}
+          onClose={actions.closeEdit}
+          onSubmit={actions.submitEdit}
         />
       ) : null}
 
-      {compose?.action.compose ? (
+      {actions.compose?.action.compose ? (
         <ResourceFormModal
           open
-          title={compose.action.compose.title}
+          title={actions.compose.action.compose.title}
           fields={[
             {
               key: "message",
-              label: compose.action.compose.label,
+              label: actions.compose.action.compose.label,
               type: "textarea",
               required: true,
-              placeholder: compose.action.compose.placeholder
+              placeholder: actions.compose.action.compose.placeholder
             }
           ]}
           submitLabel={dictionary.sendReply}
-          busy={formBusy}
-          error={formError}
-          onClose={() => setCompose(null)}
-          onSubmit={submitCompose}
+          busy={actions.formBusy}
+          error={actions.formError}
+          onClose={actions.closeCompose}
+          onSubmit={actions.submitCompose}
         />
       ) : null}
 
-      {formAction?.action.form ? (
+      {actions.formAction?.action.form ? (
         <ResourceFormModal
           open
-          title={formAction.action.form.title}
-          fields={formAction.action.form.fields}
-          submitLabel={formAction.action.form.submitLabel ?? formAction.action.label}
-          busy={formBusy}
-          error={formError}
-          onClose={() => setFormAction(null)}
-          onSubmit={submitFormAction}
+          title={actions.formAction.action.form.title}
+          fields={actions.formAction.action.form.fields}
+          submitLabel={actions.formAction.action.form.submitLabel ?? actions.formAction.action.label}
+          busy={actions.formBusy}
+          error={actions.formError}
+          onClose={actions.closeFormAction}
+          onSubmit={actions.submitFormAction}
+        />
+      ) : null}
+
+      {actions.confirmAction?.action.confirm ? (
+        <ConfirmDialog
+          open
+          message={actions.confirmAction.action.confirm}
+          confirmLabel={dictionary.confirm}
+          tone={actions.confirmAction.action.variant === "danger" ? "danger" : "primary"}
+          onConfirm={actions.acceptActionConfirm}
+          onCancel={actions.cancelActionConfirm}
+        />
+      ) : null}
+
+      {actions.promptAction?.action.ask ? (
+        <PromptDialog
+          open
+          message={actions.promptAction.action.ask.message}
+          error={actions.promptError}
+          onSubmit={actions.submitActionPrompt}
+          onCancel={actions.cancelActionPrompt}
+        />
+      ) : null}
+
+      {actions.deleteOpen ? (
+        <ConfirmDialog
+          open
+          message={deleteConfirm ?? dictionary.deleteConfirm}
+          confirmLabel={dictionary.deleteRecord}
+          tone="danger"
+          busy={actions.actionBusy === "delete"}
+          onConfirm={() => void actions.confirmDelete()}
+          onCancel={actions.cancelDelete}
         />
       ) : null}
     </>
