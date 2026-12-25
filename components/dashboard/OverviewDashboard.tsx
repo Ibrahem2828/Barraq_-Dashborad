@@ -17,7 +17,7 @@ import { isUnauthorizedError } from "@/lib/auth/session-expired";
 import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
 import { dashboardKeys } from "@/lib/query/keys";
 import type { Overview } from "@/types/api";
-import { localeTagFor } from "@/lib/i18n/formats";
+import { formatNumber } from "@/lib/i18n/formats";
 
 function Ring({ value, label }: { value: number | null; label: string }) {
   if (value==null || !Number.isFinite(value)) return <div><strong>—</strong><p>{label}</p></div>;
@@ -36,7 +36,6 @@ export function OverviewDashboard() {
   const dictionary = useDictionary();
   const { can } = useAdmin();
   const locale = useLocale();
-  const numberLocale = localeTagFor(locale);
   const queryClient = useQueryClient();
 
   const result = useQuery({
@@ -162,24 +161,24 @@ export function OverviewDashboard() {
           </header>
           <div className="ai-performance">
             <Ring value={completionRate} label={dictionary.successRate} />
-            <Ring value={failureRate} label={locale==="ar"?"نسبة الإخفاق":"Failure rate"} />
-            <div><strong>{data.ai_average_rating==null ? "—" : data.ai_average_rating.toLocaleString(numberLocale,{maximumFractionDigits:2})+" / 5"}</strong><p>{dictionary.avgSatisfaction}</p></div>
+            <Ring value={failureRate} label={dictionary.failureRate} />
+            <div><strong>{data.ai_average_rating==null ? "—" : formatNumber(data.ai_average_rating, locale, {maximumFractionDigits:2})+" / 5"}</strong><p>{dictionary.avgSatisfaction}</p></div>
             <div className="ai-stats">
               <div>
                 <span>{dictionary.completedLabel}</span>
-                <strong>{data.ai_jobs_completed_count.toLocaleString(numberLocale)}</strong>
+                <strong>{formatNumber(data.ai_jobs_completed_count, locale)}</strong>
               </div>
               <div>
                 <span>{dictionary.pendingLabel}</span>
-                <strong>{data.ai_jobs_pending_count.toLocaleString(numberLocale)}</strong>
+                <strong>{formatNumber(data.ai_jobs_pending_count, locale)}</strong>
               </div>
               <div>
                 <span>{dictionary.failedLabel}</span>
-                <strong>{data.ai_jobs_failed_count.toLocaleString(numberLocale)}</strong>
+                <strong>{formatNumber(data.ai_jobs_failed_count, locale)}</strong>
               </div>
               <div>
                 <span>{dictionary.ratingsLabel}</span>
-                <strong>{data.ai_feedback_count.toLocaleString(numberLocale)}</strong>
+                <strong>{formatNumber(data.ai_feedback_count, locale)}</strong>
               </div>
             </div>
           </div>
@@ -249,19 +248,19 @@ export function OverviewDashboard() {
           </header>
           <div className="activity-grid">
             <div>
-              <strong>{data.study_plans_count.toLocaleString(numberLocale)}</strong>
+              <strong>{formatNumber(data.study_plans_count, locale)}</strong>
               <span>{dictionary.studyPlanUnit}</span>
             </div>
             <div>
-              <strong>{data.collections_count.toLocaleString(numberLocale)}</strong>
+              <strong>{formatNumber(data.collections_count, locale)}</strong>
               <span>{dictionary.sourceFolderUnit}</span>
             </div>
             <div>
-              <strong>{data.character_interactions_count.toLocaleString(numberLocale)}</strong>
+              <strong>{formatNumber(data.character_interactions_count, locale)}</strong>
               <span>{dictionary.characterInteractionUnit}</span>
             </div>
             <div>
-              <strong>{data.unread_notifications_count.toLocaleString(numberLocale)}</strong>
+              <strong>{formatNumber(data.unread_notifications_count, locale)}</strong>
               <span>{dictionary.unreadNotificationUnit}</span>
             </div>
           </div>

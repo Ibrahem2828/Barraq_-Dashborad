@@ -6,6 +6,7 @@ import { authApi } from "@/lib/api/auth-client";
 import { api } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
 import { beginSessionExpiredRedirect, isUnauthorizedError } from "@/lib/auth/session-expired";
+import { useDictionary } from "@/lib/i18n/useDictionary";
 import { adminKeys } from "@/lib/query/keys";
 import type { AdminMe } from "@/types/api";
 
@@ -33,6 +34,7 @@ function isSessionGateError(reason: unknown): boolean {
 
 export function AdminProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
+  const dictionary = useDictionary();
 
   const result = useQuery({
     queryKey: adminKeys.me,
@@ -67,7 +69,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     result.error && !isUnauthorizedError(result.error) && !isSessionGateError(result.error)
       ? result.error instanceof Error
         ? result.error.message
-        : "تعذر تحميل صلاحيات الحساب"
+        : dictionary.permissionsLoadFailed
       : null;
 
   const value = useMemo<AdminContextValue>(

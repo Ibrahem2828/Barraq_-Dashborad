@@ -1,6 +1,7 @@
 "use client";
 
 import axios, { AxiosError } from "axios";
+import { currentDictionary } from "@/lib/i18n/locale";
 
 function readCookie(name: string): string | null {
   if (typeof document === "undefined") return null;
@@ -40,7 +41,7 @@ authHttp.interceptors.request.use((config) => {
 function toAuthError(reason: unknown, fallback: string): Error {
   if (reason instanceof AxiosError) {
     if (reason.code === "ERR_NETWORK" || reason.message === "Network Error") {
-      return new Error("تعذر الاتصال بالخادم");
+      return new Error(currentDictionary().networkError);
     }
     return new Error(messageFromPayload(reason.response?.data, fallback));
   }

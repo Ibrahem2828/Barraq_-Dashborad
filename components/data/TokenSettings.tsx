@@ -5,7 +5,8 @@ import { useAdmin } from "@/components/providers/AdminProvider";
 import { canMutatePlatform } from "@/lib/auth/overview-scope";
 import { endpoints } from "@/lib/api/endpoints";
 import { api } from "@/lib/api/client";
-import { useLocale } from "@/lib/i18n/useDictionary";
+import { useDictionary } from "@/lib/i18n/useDictionary";
+import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -40,11 +41,8 @@ export function TokenSettings() {
   return <Panel key={admin.id} />;
 }
 
-type Say = (arabic: string, english: string) => string;
-
 function Panel() {
-  const ar = useLocale() === "ar";
-  const t: Say = (a, e) => (ar ? a : e);
+  const dictionary = useDictionary();
   const [packages, setPackages] = useState<TokenPackage[]>();
   const [policy, setPolicy] = useState<TokenPolicy>();
   const [failed, setFailed] = useState(false);
@@ -70,28 +68,23 @@ function Panel() {
 
   return (
     <Card className="panel">
-      <h2>{t("باقات التوكن وطريقة الدفع", "Token packages and payment")}</h2>
-      <p>
-        {t(
-          "ثلاث بطاقات يشتريها الطالب. تبقى كل بطاقة مخفية حتى تحدد عدد توكناتها وتفعّلها.",
-          "Three cards a student can buy. Each stays hidden until it has a token count and is switched on.",
-        )}
-      </p>
+      <h2>{dictionary.tokenSectionTitle}</h2>
+      <p>{dictionary.tokenSectionDesc}</p>
       {failed && (
         <p role="alert">
-          {t("تعذر تحميل الإعدادات.", "Could not load the settings.")}{" "}
+          {dictionary.tokenLoadFailed}{" "}
           <Button variant="ghost" size="sm" onClick={() => void load()}>
-            {t("إعادة المحاولة", "Try again")}
+            {dictionary.tokenRetry}
           </Button>
         </p>
       )}
-      {!packages && !failed && <p role="status">{t("جارٍ التحميل…", "Loading…")}</p>}
-      {policy && <PolicyForm key={policy.updated ?? "policy"} policy={policy} t={t} onSaved={setPolicy} />}
+      {!packages && !failed && <p role="status">{dictionary.tokenLoading}</p>}
+      {policy && <PolicyForm key={policy.updated ?? "policy"} policy={policy} dictionary={dictionary} onSaved={setPolicy} />}
       {packages?.map((pkg) => (
         <PackageForm
           key={pkg.code + (pkg.updated ?? "")}
           pkg={pkg}
-          t={t}
+          dictionary={dictionary}
           onSaved={(next) =>
             // One ribbon only: the server moves it, so mirror that here.
             setPackages((all) =>
@@ -104,23 +97,23 @@ function Panel() {
   );
 }
 
-const packageProblems: Record<PackageProblem, [string, string]> = {
-  name: ["أدخل اسم البطاقة بالعربية والإنجليزية.", "Enter the card name in Arabic and English."],
-  amount: ["السعر رقم أكبر من صفر بخانتين عشريتين على الأكثر.", "The price must be above zero with at most two decimals."],
-  currency: ["رمز العملة ثلاثة أحرف كبيرة.", "The currency code is three capital letters."],
-  tokens: ["عدد التوكن رقم صحيح لا يتجاوز عشرة مليارات.", "Tokens must be a whole number up to ten billion."],
-  needsTokens: ["حدّد عدد التوكن قبل تفعيل البطاقة.", "Set the token count before switching the card on."],
-  features: ["ثماني ميزات على الأكثر في كل لغة.", "At most eight features per language."],
+const packageProblems: Record<PackageProblem, keyof Dictionary> = {
+  name: "tokenProblemName",
+  amount: "tokenProblemAmount",
+  currency: "tokenProblemCurrency",
+  tokens: "tokenProblemTokens",
+  needsTokens: "tokenProblemNeedsTokens",
+  features: "tokenProblemFeatures",
 };
 
-const policyProblems: Record<PolicyProblem, [string, string]> = {
-  welcome: ["رصيد الترحيب رقم صحيح (الصفر يعني بلا ترحيب).", "The welcome grant is a whole number (zero means none)."],
-  ceiling: ["سقف المهمة بين 1 و100,000,000.", "The per-job ceiling is between 1 and 100,000,000."],
-  link: ["الرابط يبدأ بـ https:// أو http://.", "The link must start with https:// or http://."],
-  instructions: ["التعليمات حتى 600 حرف.", "Instructions are at most 600 characters."],
+const policyProblems: Record<PolicyProblem, keyof Dictionary> = {
+  welcome: "tokenProblemWelcome",
+  ceiling: "tokenProblemCeiling",
+  link: "tokenProblemLink",
+  instructions: "tokenProblemInstructions",
 };
 
-function useSave<T>(t: Say, send: () => Promise<T>, done: (value: T) => void) {
+function useSave<T>(dictionary: Dictionary, send: () => Promise<T>, done: (value: T) => void) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const lock = useRef(false);
@@ -131,9 +124,9 @@ function useSave<T>(t: Say, send: () => Promise<T>, done: (value: T) => void) {
     setMessage("");
     try {
       done(await send());
-      setMessage(t("تم الحفظ.", "Saved."));
+      setMessage(dictionary.tokenSaved);
     } catch {
-      setMessage(t("لم يُحفظ التعديل. راجع القيم والصلاحيات ثم أعد المحاولة.", "Not saved. Check the values and your access, then try again."));
+      setMessage(dictionary.tokenSaveFailed);
     } finally {
       lock.current = false;
       setBusy(false);
@@ -142,27 +135,35 @@ function useSave<T>(t: Say, send: () => Promise<T>, done: (value: T) => void) {
   return { busy, message, run };
 }
 
-function PolicyForm({ policy, t, onSaved }: { policy: TokenPolicy; t: Say; onSaved: (p: TokenPolicy) => void }) {
+function PolicyForm({
+  policy,
+  dictionary,
+  onSaved,
+}: {
+  policy: TokenPolicy;
+  dictionary: Dictionary;
+  onSaved: (p: TokenPolicy) => void;
+}) {
   const [draft, setDraft] = useState<PolicyDraft>(policyDraft(policy));
   const set = (patch: Partial<PolicyDraft>) => setDraft((d) => ({ ...d, ...patch }));
   const problem = policyProblem(draft);
   const { busy, message, run } = useSave(
-    t,
+    dictionary,
     async () => (await api.patch<TokenPolicy>(endpoints.admin.tokenPolicy, policyBody(draft))).data,
     onSaved,
   );
   return (
     <fieldset className="panel" disabled={busy}>
-      <legend>{t("الدفع والحدود العامة", "Payment and global limits")}</legend>
+      <legend>{dictionary.tokenPolicyLegend}</legend>
       <Field
-        label={t("رابط حساب شام كاش", "Sham Cash account link")}
-        hint={t("يظهر للطالب كرمز QR وكرابط قابل للضغط.", "Shown to the student as a QR code and a tappable link.")}
+        label={dictionary.tokenPaymentLink}
+        hint={dictionary.tokenPaymentLinkHint}
       >
         {(props) => (
           <input {...props} dir="ltr" value={draft.payment_link} onChange={(e) => set({ payment_link: e.target.value })} />
         )}
       </Field>
-      <Field label={t("خطوات الدفع للطالب", "Payment steps for the student")}>
+      <Field label={dictionary.tokenPaymentSteps}>
         {(props) => (
           <textarea
             {...props}
@@ -173,23 +174,23 @@ function PolicyForm({ policy, t, onSaved }: { policy: TokenPolicy; t: Say; onSav
           />
         )}
       </Field>
-      <Field label={t("رصيد الترحيب (توكن)", "Welcome grant (tokens)")}>
+      <Field label={dictionary.tokenWelcomeGrant}>
         {(props) => (
           <input {...props} dir="ltr" inputMode="numeric" value={draft.welcome_tokens} onChange={(e) => set({ welcome_tokens: e.target.value })} />
         )}
       </Field>
       <Field
-        label={t("سقف التوكن للمهمة الواحدة", "Token ceiling per job")}
-        hint={t("يُحجز قبل تشغيل كل مهمة ولا تتجاوزه.", "Held before each job runs; a job cannot spend beyond it.")}
+        label={dictionary.tokenJobCeiling}
+        hint={dictionary.tokenJobCeilingHint}
       >
         {(props) => (
           <input {...props} dir="ltr" inputMode="numeric" value={draft.max_job_tokens} onChange={(e) => set({ max_job_tokens: e.target.value })} />
         )}
       </Field>
-      {problem && <p role="alert">{t(...policyProblems[problem])}</p>}
+      {problem && <p role="alert">{dictionary[policyProblems[problem]]}</p>}
       <div className="toolbar">
         <Button disabled={busy || !!problem} onClick={() => void run()}>
-          {t("حفظ", "Save")}
+          {dictionary.tokenSave}
         </Button>
         <span role="status">{message}</span>
       </div>
@@ -197,12 +198,20 @@ function PolicyForm({ policy, t, onSaved }: { policy: TokenPolicy; t: Say; onSav
   );
 }
 
-function PackageForm({ pkg, t, onSaved }: { pkg: TokenPackage; t: Say; onSaved: (p: TokenPackage) => void }) {
+function PackageForm({
+  pkg,
+  dictionary,
+  onSaved,
+}: {
+  pkg: TokenPackage;
+  dictionary: Dictionary;
+  onSaved: (p: TokenPackage) => void;
+}) {
   const [draft, setDraft] = useState<PackageDraft>(packageDraft(pkg));
   const set = (patch: Partial<PackageDraft>) => setDraft((d) => ({ ...d, ...patch }));
   const problem = packageProblem(draft);
   const { busy, message, run } = useSave(
-    t,
+    dictionary,
     async () =>
       (await api.patch<TokenPackage>(endpoints.admin.tokenPackages + encodeURIComponent(pkg.code) + "/", packageBody(draft)))
         .data,
@@ -213,49 +222,52 @@ function PackageForm({ pkg, t, onSaved }: { pkg: TokenPackage; t: Say; onSaved: 
     <fieldset className="panel" disabled={busy}>
       <legend>
         <bdi>{pkg.code}</bdi>{" "}
-        <Badge value={offered ? "completed" : "queued"} label={offered ? t("معروضة للطلاب", "On sale") : t("مخفية", "Hidden")} />
+        <Badge
+          value={offered ? "completed" : "queued"}
+          label={offered ? dictionary.tokenOnSaleBadge : dictionary.tokenHiddenBadge}
+        />
       </legend>
-      <Field label={t("الاسم بالعربية", "Arabic name")}>
+      <Field label={dictionary.tokenNameAr}>
         {(props) => <input {...props} value={draft.name_ar} onChange={(e) => set({ name_ar: e.target.value })} />}
       </Field>
-      <Field label={t("الاسم بالإنجليزية", "English name")}>
+      <Field label={dictionary.tokenNameEn}>
         {(props) => <input {...props} dir="ltr" value={draft.name_en} onChange={(e) => set({ name_en: e.target.value })} />}
       </Field>
-      <Field label={t("السعر", "Price")}>
+      <Field label={dictionary.tokenPrice}>
         {(props) => (
           <input {...props} dir="ltr" inputMode="decimal" value={draft.amount} onChange={(e) => set({ amount: e.target.value })} />
         )}
       </Field>
-      <Field label={t("رمز العملة", "Currency code")} hint={t("مثال: SYP", "Example: SYP")}>
+      <Field label={dictionary.tokenCurrencyCode} hint={dictionary.tokenCurrencyHint}>
         {(props) => (
           <input {...props} dir="ltr" maxLength={3} value={draft.currency} onChange={(e) => set({ currency: e.target.value.toUpperCase() })} />
         )}
       </Field>
-      <Field label={t("عدد التوكن", "Tokens")}>
+      <Field label={dictionary.tokenCount}>
         {(props) => (
           <input {...props} dir="ltr" inputMode="numeric" value={draft.tokens} onChange={(e) => set({ tokens: e.target.value })} />
         )}
       </Field>
-      <Field label={t("الميزات بالعربية (سطر لكل ميزة)", "Arabic features (one per line)")}>
+      <Field label={dictionary.tokenFeaturesAr}>
         {(props) => <textarea {...props} rows={3} value={draft.features_ar} onChange={(e) => set({ features_ar: e.target.value })} />}
       </Field>
-      <Field label={t("الميزات بالإنجليزية (سطر لكل ميزة)", "English features (one per line)")}>
+      <Field label={dictionary.tokenFeaturesEn}>
         {(props) => (
           <textarea {...props} dir="ltr" rows={3} value={draft.features_en} onChange={(e) => set({ features_en: e.target.value })} />
         )}
       </Field>
       <label>
         <input type="checkbox" checked={draft.featured} onChange={(e) => set({ featured: e.target.checked })} />{" "}
-        {t("البطاقة الأكثر اختيارًا (شريط مميز)", "Most chosen card (ribbon)")}
+        {dictionary.tokenFeatured}
       </label>
       <label>
         <input type="checkbox" checked={draft.active} onChange={(e) => set({ active: e.target.checked })} />{" "}
-        {t("معروضة للطلاب", "On sale to students")}
+        {dictionary.tokenOnSaleToggle}
       </label>
-      {problem && <p role="alert">{t(...packageProblems[problem])}</p>}
+      {problem && <p role="alert">{dictionary[packageProblems[problem]]}</p>}
       <div className="toolbar">
         <Button disabled={busy || !!problem} onClick={() => void run()}>
-          {t("حفظ البطاقة", "Save card")}
+          {dictionary.tokenSaveCard}
         </Button>
         <span role="status">{message}</span>
       </div>

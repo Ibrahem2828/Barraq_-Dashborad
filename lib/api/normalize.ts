@@ -1,3 +1,4 @@
+import { currentDictionary } from "@/lib/i18n/locale";
 import type { ApiEnvelope, ListPayload, Paginated } from "@/types/api";
 
 export class ApiError extends Error {
@@ -62,7 +63,10 @@ function formatFieldErrors(errors: unknown): string | null {
   return null;
 }
 
-export function getErrorMessage(payload: unknown, fallback = "تعذر تنفيذ الطلب"): string {
+export function getErrorMessage(
+  payload: unknown,
+  fallback: string = currentDictionary().requestFailed
+): string {
   if (!payload || typeof payload !== "object") return fallback;
   const value = payload as Record<string, unknown>;
 

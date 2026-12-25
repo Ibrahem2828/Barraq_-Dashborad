@@ -3,6 +3,7 @@
 import axios, { AxiosError, type AxiosRequestConfig } from "axios";
 import { bindingDisabledPayload, isApiBindingEnabled } from "@/lib/api/binding";
 import { beginSessionExpiredRedirect } from "@/lib/auth/session-expired";
+import { currentDictionary } from "@/lib/i18n/locale";
 import { normalizeEnvelope, toApiError } from "@/lib/api/normalize";
 import type { ApiEnvelope } from "@/types/api";
 
@@ -65,7 +66,7 @@ async function request<T>(path: string, config: AxiosRequestConfig = {}): Promis
   } catch (reason) {
     if (reason instanceof AxiosError) {
       if (reason.code === "ERR_NETWORK" || reason.message === "Network Error") {
-        throw toApiError({ message: "تعذر الاتصال بالخادم", code: "network_error" }, 0);
+        throw toApiError({ message: currentDictionary().networkError, code: "network_error" }, 0);
       }
       const status = reason.response?.status ?? 0;
       const payload = reason.response?.data ?? { message: reason.message };

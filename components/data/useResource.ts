@@ -5,6 +5,7 @@ import { useCallback } from "react";
 import { api } from "@/lib/api/client";
 import { normalizeList } from "@/lib/api/normalize";
 import { isUnauthorizedError } from "@/lib/auth/session-expired";
+import { useDictionary } from "@/lib/i18n/useDictionary";
 import type { AnyRecord, ListPayload, Paginated } from "@/types/api";
 
 export interface ResourceQuery {
@@ -29,6 +30,7 @@ export function resourceQueryKey(endpoint: string, query?: ResourceQuery) {
 
 export function useResource(endpoint: string, query: ResourceQuery) {
   const queryClient = useQueryClient();
+  const dictionary = useDictionary();
 
   const result = useQuery({
     queryKey: resourceQueryKey(endpoint, query),
@@ -50,7 +52,7 @@ export function useResource(endpoint: string, query: ResourceQuery) {
     result.error && !isUnauthorizedError(result.error)
       ? result.error instanceof Error
         ? result.error.message
-        : "تعذر تحميل البيانات"
+        : dictionary.loadFailed
       : null;
 
   return {

@@ -8,7 +8,8 @@ import { api } from "@/lib/api/client";
 import { adminAssignRolesEndpoint, endpoints } from "@/lib/api/endpoints";
 import { parseRoleCodes } from "@/lib/auth/roles";
 import { isUnauthorizedError } from "@/lib/auth/session-expired";
-import { useDictionary } from "@/lib/i18n/useDictionary";
+import { useDictionary, useLocale } from "@/lib/i18n/useDictionary";
+import { formatNumber } from "@/lib/i18n/formats";
 import { toast } from "@/lib/ui/toast";
 import type { AnyRecord } from "@/types/api";
 
@@ -41,6 +42,7 @@ export function AdminScopePanel({
   onAssigned: () => void | Promise<void>;
 }) {
   const dictionary = useDictionary();
+  const locale = useLocale();
   const [roleCodes, setRoleCodes] = useState("");
   const [scopeType, setScopeType] = useState<ScopeType>("organization");
   const [target, setTarget] = useState("");
@@ -63,13 +65,11 @@ export function AdminScopePanel({
         // So orgs.data is already the array of organizations
         const orgsData = Array.isArray(orgs.data) ? orgs.data : [];
         const clsData = Array.isArray(cls.data) ? cls.data : [];
-        console.log("Organizations:", orgsData.length, "Classes:", clsData.length);
         setOrganizations(orgsData);
         setClasses(clsData);
       })
-      .catch((error) => {
+      .catch(() => {
         if (!cancelled) {
-          console.error("API Error:", error);
           setOrganizations([]);
           setClasses([]);
         }
@@ -156,7 +156,11 @@ export function AdminScopePanel({
         {scopeType === "global" ? null : (
           <Field
             label={scopeType === "class" ? dictionary.colClass : dictionary.colOrganization}
-            hint={loading ? "جارٍ التحميل..." : `${targets.length} متاح`}
+            hint={
+              loading
+                ? dictionary.loading
+                : `${formatNumber(targets.length, locale)} ${dictionary.availableOptions}`
+            }
           >
             {(control) => (
               <Select
@@ -173,7 +177,7 @@ export function AdminScopePanel({
                     </option>
                   ))
                 ) : (
-                  <option disabled>لا توجد خيارات</option>
+                  <option disabled>{dictionary.noOptions}</option>
                 )}
               </Select>
             )}
