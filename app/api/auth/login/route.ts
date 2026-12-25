@@ -1,39 +1,28 @@
-import { NextResponse } from "next/server";
 import {
   backendJson,
   logBackendFailure,
   logBackendResponseFailure,
 } from "@/lib/api/backend-http";
 import { bindingDisabledPayload, isApiBindingEnabled } from "@/lib/api/binding";
-import {
-  ACCESS_COOKIE,
-  ACCESS_COOKIE_MAX_AGE_SECONDS,
-  CSRF_COOKIE,
-  REFRESH_COOKIE,
-  REFRESH_COOKIE_MAX_AGE_SECONDS,
-} from "@/lib/auth/cookies";
-import { cookieOptions } from "@/lib/auth/server";
+import { LOCALE_COOKIE } from "@/lib/auth/cookies";
 import { authJson } from "@/lib/auth/response";
+import { setAuthCookies } from "@/lib/auth/server";
+import { getDictionary } from "@/lib/i18n/dictionaries";
+import { normalizeLocale } from "@/lib/i18n/locale";
+import type { Locale } from "@/types/api";
 
-function withAuthCookies(
-  response: NextResponse,
-  access: string,
-  refresh: string,
-) {
-  const csrf = crypto.randomUUID();
-  response.cookies.set(ACCESS_COOKIE, access, {
-    ...cookieOptions(true),
-    maxAge: ACCESS_COOKIE_MAX_AGE_SECONDS,
-  });
-  response.cookies.set(REFRESH_COOKIE, refresh, {
-    ...cookieOptions(true),
-    maxAge: REFRESH_COOKIE_MAX_AGE_SECONDS,
-  });
-  response.cookies.set(CSRF_COOKIE, csrf, {
-    ...cookieOptions(false),
-    maxAge: REFRESH_COOKIE_MAX_AGE_SECONDS,
-  });
-  return response;
+function localeFromCookieHeader(header: string | null): Locale {
+  const prefix = `${LOCALE_COOKIE}=`;
+  const part = (header ?? "")
+    .split(";")
+    .map((item) => item.trim())
+    .find((item) => item.startsWith(prefix));
+  if (!part) return "ar";
+  try {
+    return normalizeLocale(decodeURIComponent(part.slice(prefix.length)));
+  } catch {
+    return "ar";
+  }
 }
 
 export async function POST(request: Request) {
@@ -48,17 +37,11 @@ export async function POST(request: Request) {
     );
   }
 
-  // Never issue session cookies without a live backend auth check in production.
+  // Never issue session cookies without a live backend auth check -- in any
+  // environment. `binding.ts` and the session route both define a disabled
+  // binding as "no session"; a dev-only offline cookie minted here would be
+  // cleared by the very next /api/auth/session call.
   if (!isApiBindingEnabled()) {
-    // Outside production only: a local offline session, for dev without a live backend.
-    if (process.env.NODE_ENV !== "production") {
-      const response = authJson({
-        success: true,
-        data: { authenticated: true, offline: true },
-        message: "Signed in (API binding paused)",
-      });
-      return withAuthCookies(response, "offline-access", "offline-refresh");
-    }
     return authJson(bindingDisabledPayload(), { status: 503 });
   }
 
@@ -122,10 +105,11 @@ export async function POST(request: Request) {
     });
     if (adminCheck.status < 200 || adminCheck.status >= 300) {
       logBackendResponseFailure("auth/admin-check", adminCheck.status, startedAt, requestId);
+      const dictionary = getDictionary(localeFromCookieHeader(request.headers.get("cookie")));
       return authJson(
         {
           success: false,
-          message: "هذا الحساب غير مخوّل للوصول إلى لوحة التحكم",
+          message: dictionary.adminAccessRequired,
           code: "ADMIN_ACCESS_REQUIRED",
         },
         { status: adminCheck.status === 401 ? 401 : 403 },
@@ -137,7 +121,8 @@ export async function POST(request: Request) {
       data: { authenticated: true },
       message: "Signed in",
     });
-    return withAuthCookies(response, access, refresh);
+    await setAuthCookies(access, refresh, response);
+    return response;
   } catch (error) {
     const { status, code } = logBackendFailure(
       "auth/login",

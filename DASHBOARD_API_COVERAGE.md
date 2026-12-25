@@ -2,7 +2,7 @@
 
 | المجال | المسار | الحالة في اللوحة |
 |---|---|---|
-| حساب المدير | `GET /admin/me/` | مفعّل + تحقق جلسة عبر `auth/verify` |
+| حساب المدير | `GET /admin/me/` | مفعّل + تحقق الجلسة عبر `/api/auth/session` → `admin/me/` |
 | النظرة العامة | `GET /admin/overview/` | مفعّل بالكامل |
 | صحة النظام | `GET /admin/system/health/` | مفعّل بالكامل |
 | صحة خدمة AI | `GET /ai/service-health/` | مفعّل في صفحة النظام |
@@ -38,7 +38,7 @@
 | `POST /auth/login/` | عبر `/api/auth/login` |
 | `POST /auth/logout/` | عبر `/api/auth/logout` |
 | `POST /auth/refresh/` | داخل BFF / server auth |
-| `POST /auth/verify/` | عبر `/api/auth/verify` + فحص في `/api/auth/session` عند تحميل اللوحة |
+| `POST /auth/verify/` | غير مستخدم من اللوحة — التحقق يتم عبر `/admin/me/` داخل `/api/auth/session` |
 | `POST /auth/change-password/` | UI في Topbar |
 | `POST /auth/password-reset/` | forgot-password |
 | `POST /auth/password-reset/confirm/` | reset-password |

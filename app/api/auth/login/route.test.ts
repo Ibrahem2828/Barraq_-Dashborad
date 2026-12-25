@@ -18,12 +18,13 @@ function setEnv(values: EnvSnapshot) {
   }
 }
 
-function loginRequest() {
+function loginRequest(extraHeaders: Record<string, string> = {}) {
   return new Request("http://localhost/api/auth/login", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "X-Request-ID": "test-request-id",
+      ...extraHeaders,
     },
     body: JSON.stringify({
       email: "someone@example.com",
@@ -79,21 +80,39 @@ describe("POST /api/auth/login — offline-bypass safety", () => {
     vi.unstubAllGlobals();
   });
 
-  it("still allows the offline bypass outside production, for local dev without a backend", async () => {
-    setEnv({
-      NODE_ENV: "development",
-      NEXT_PUBLIC_API_BINDING_ENABLED: "false",
-    });
-    const response = await POST(loginRequest());
-    const body = (await response.json()) as {
-      success: boolean;
-      data: { offline: boolean };
-    };
+  it.each(["development", "test"])(
+    "refuses to mint an offline session outside production too (%s, binding disabled)",
+    async (nodeEnv) => {
+      // binding.ts and the session route both define a disabled binding as
+      // "no session"; the old dev-only offline cookie was minted here and
+      // then immediately cleared by the next /api/auth/session call.
+      setEnv({
+        NODE_ENV: nodeEnv,
+        NEXT_PUBLIC_API_BINDING_ENABLED: "false",
+      });
+      const response = await POST(loginRequest());
+      const body = (await response.json()) as {
+        success: boolean;
+        code: string;
+        data: { authenticated: boolean; verified: boolean };
+      };
 
-    expect(response.status).toBe(200);
-    expect(body.success).toBe(true);
-    expect(body.data.offline).toBe(true);
-    expect(response.headers.get("set-cookie")).toBeTruthy();
+      expect(response.status).toBe(503);
+      expect(body.success).toBe(false);
+      expect(body.code).toBe("api_binding_disabled");
+      expect(body.data).toEqual({ authenticated: false, verified: false });
+      expect(response.headers.get("set-cookie")).toBeNull();
+    },
+  );
+
+  it("refuses when the binding flag is simply unset outside production (defaults to disabled)", async () => {
+    setEnv({ NODE_ENV: "development" });
+    const response = await POST(loginRequest());
+    const body = (await response.json()) as { success: boolean; code: string };
+
+    expect(response.status).toBe(503);
+    expect(body.code).toBe("api_binding_disabled");
+    expect(response.headers.get("set-cookie")).toBeNull();
   });
 });
 
@@ -117,7 +136,8 @@ describe("POST /api/auth/login — backend integration contract", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const response = await POST(loginRequest());
-    const cookies = response.headers.getSetCookie().join("\n");
+    const cookieLines = response.headers.getSetCookie();
+    const cookies = cookieLines.join("\n");
 
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toContain("no-store");
@@ -129,6 +149,15 @@ describe("POST /api/auth/login — backend integration contract", () => {
     expect(cookies).toContain("Path=/");
     expect(cookies).toContain("Max-Age=1800");
     expect(cookies).toContain("Max-Age=1209600");
+
+    // The CSRF cookie is the double-submit token the browser must be able to
+    // read, so it is the one auth cookie minted without HttpOnly.
+    const csrfLine = cookieLines.find((line) => line.startsWith("baraq_csrf="));
+    expect(csrfLine).toBeTruthy();
+    expect(csrfLine).not.toContain("HttpOnly");
+    expect(csrfLine).toContain("Max-Age=1209600");
+    expect(csrfLine).toContain("SameSite=lax");
+    expect(cookieLines.filter((line) => line.includes("HttpOnly"))).toHaveLength(2);
 
     // The transport must call fetch as (url, init) with an already-serialized
     // string body. Handing fetch a Request object with a stream body is what
@@ -192,9 +221,57 @@ describe("POST /api/auth/login — backend integration contract", () => {
     );
 
     const response = await POST(loginRequest());
+    const body = (await response.json()) as { message: string; code: string };
 
     expect(response.status).toBe(403);
+    expect(body.code).toBe("ADMIN_ACCESS_REQUIRED");
+    expect(body.message).toBe("هذا الحساب غير مخوّل للوصول إلى لوحة التحكم");
     expect(response.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("localises the non-admin refusal from the locale cookie", async () => {
+    setEnv({ NODE_ENV: "production", API_BINDING_ENABLED: "true" });
+    const adminRefused = () =>
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          Response.json({
+            data: { access: "student-access", refresh: "student-refresh" },
+          }),
+        )
+        .mockResolvedValueOnce(
+          Response.json({ detail: "Forbidden" }, { status: 403 }),
+        );
+
+    vi.stubGlobal("fetch", adminRefused());
+    const english = await POST(loginRequest({ cookie: "baraq_locale=en" }));
+    expect(english.status).toBe(403);
+    expect(((await english.json()) as { message: string }).message).toBe(
+      "This account is not allowed to access the dashboard",
+    );
+    expect(english.headers.get("set-cookie")).toBeNull();
+
+    vi.stubGlobal("fetch", adminRefused());
+    const arabic = await POST(loginRequest({ cookie: "baraq_locale=ar" }));
+    expect(arabic.status).toBe(403);
+    expect(((await arabic.json()) as { message: string }).message).toBe(
+      "هذا الحساب غير مخوّل للوصول إلى لوحة التحكم",
+    );
+    expect(arabic.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("rejects a malformed token response without writing cookies", async () => {
+    setEnv({ NODE_ENV: "production", API_BINDING_ENABLED: "true" });
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ data: {} })));
+
+    const response = await POST(loginRequest());
+    const body = (await response.json()) as { success: boolean };
+
+    expect(response.status).toBe(502);
+    expect(body.success).toBe(false);
+    expect(response.headers.get("set-cookie")).toBeNull();
+    expect(log).toHaveBeenCalled();
   });
 
   it("returns a gateway error instead of relaying an upstream redirect", async () => {

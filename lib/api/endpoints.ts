@@ -54,8 +54,7 @@ export const endpoints = {
   auth: {
     changePassword: "auth/change-password/",
     passwordReset: "auth/password-reset/",
-    passwordResetConfirm: "auth/password-reset/confirm/",
-    verify: "auth/verify/"
+    passwordResetConfirm: "auth/password-reset/confirm/"
   }
 } as const;
 

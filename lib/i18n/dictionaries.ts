@@ -1005,6 +1005,7 @@ const ar = {
   tokenProblemCeiling: "سقف المهمة بين 1 و100,000,000.",
   tokenProblemLink: "الرابط يبدأ بـ https:// أو http://.",
   tokenProblemInstructions: "التعليمات حتى 600 حرف.",
+  adminAccessRequired: "هذا الحساب غير مخوّل للوصول إلى لوحة التحكم",
 } as const;
 
 const en: Record<keyof typeof ar, string> = {
@@ -2012,6 +2013,7 @@ const en: Record<keyof typeof ar, string> = {
   tokenProblemCeiling: "The per-job ceiling is between 1 and 100,000,000.",
   tokenProblemLink: "The link must start with https:// or http://.",
   tokenProblemInstructions: "Instructions are at most 600 characters.",
+  adminAccessRequired: "This account is not allowed to access the dashboard",
 };
 
 export type Dictionary = typeof ar;

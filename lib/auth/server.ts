@@ -32,25 +32,51 @@ export function cookieOptions(httpOnly = true) {
   };
 }
 
-export async function setAuthCookies(
-  access: string,
-  refresh: string,
-): Promise<string> {
-  const store = await cookies();
+/** The subset of a Next cookie store (or NextResponse.cookies) that writes session cookies. */
+export type AuthCookieJar = {
+  set(
+    name: string,
+    value: string,
+    options: ReturnType<typeof cookieOptions> & { maxAge: number },
+  ): unknown;
+};
+
+/** Anything carrying a Next cookie jar: a NextResponse, typically. */
+export type AuthCookieTarget = { cookies: AuthCookieJar };
+
+function writeAuthCookies(jar: AuthCookieJar, access: string, refresh: string): string {
   const csrf = crypto.randomUUID();
-  store.set(ACCESS_COOKIE, access, {
+  jar.set(ACCESS_COOKIE, access, {
     ...cookieOptions(true),
     maxAge: ACCESS_COOKIE_MAX_AGE_SECONDS,
   });
-  store.set(REFRESH_COOKIE, refresh, {
+  jar.set(REFRESH_COOKIE, refresh, {
     ...cookieOptions(true),
     maxAge: REFRESH_COOKIE_MAX_AGE_SECONDS,
   });
-  store.set(CSRF_COOKIE, csrf, {
+  jar.set(CSRF_COOKIE, csrf, {
     ...cookieOptions(false),
     maxAge: REFRESH_COOKIE_MAX_AGE_SECONDS,
   });
   return csrf;
+}
+
+/**
+ * Mint the dashboard session cookies: access + refresh (HttpOnly) and the
+ * double-submit CSRF token (readable by the browser). Returns the CSRF token.
+ *
+ * Pass `response` to write the cookies straight onto a NextResponse the route
+ * handler already built (login); omit it to write through Next's
+ * request-scoped cookie store.
+ */
+export async function setAuthCookies(
+  access: string,
+  refresh: string,
+  response?: AuthCookieTarget,
+): Promise<string> {
+  if (response) return writeAuthCookies(response.cookies, access, refresh);
+  const store = await cookies();
+  return writeAuthCookies(store, access, refresh);
 }
 
 export async function clearAuthCookies(): Promise<void> {

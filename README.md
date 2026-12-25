@@ -95,7 +95,7 @@ npm install
 | المتغير | الوصف |
 |---|---|
 | `BACKEND_API_URL` | عنوان الباك إند مع `/api/v1` (Server-only) |
-| `API_BINDING_ENABLED` | `true` للربط الحي · `false` يرفض Auth/BFF (لا جلسات offline) |
+| `API_BINDING_ENABLED` | `true` للربط الحي · `false` يرفض Auth/BFF في كل البيئات (لا جلسات offline حتى في التطوير) |
 | `NEXT_PUBLIC_API_BINDING_ENABLED` | نفس العلم للعميل (يُضمَّن وقت البناء — مطلوب في Docker) |
 | `API_BINDING_FORCE_PAUSED` | ثابت في `lib/api/binding.ts` — يجب أن يكون `false` للربط الحي |
 | `AUTH_COOKIE_SECURE` | `true` مع HTTPS في الإنتاج |
@@ -144,10 +144,15 @@ node scripts/validate-dashboard.cjs
 |---|---|
 | `POST /api/auth/login` | تسجيل الدخول |
 | `POST /api/auth/logout` | تسجيل الخروج |
-| `GET /api/auth/session` | حالة الجلسة |
-| `GET /api/auth/csrf` | رمز CSRF |
+| `GET /api/auth/session` | حالة الجلسة (تتحقق عبر `/admin/me/`) |
+| `GET /api/auth/refresh` | تجديد التوجيه عند انتهاء رمز الوصول |
+| `POST /api/auth/password-reset` | طلب استعادة كلمة المرور |
 | `/api/bff/[...path]` | وكيل آمن لواجهات Admin |
 | `GET /api/health` | صحة تطبيق اللوحة |
+
+> عند تعطيل الربط (`API_BINDING_ENABLED=false` أو `NEXT_PUBLIC_API_BINDING_ENABLED=false`) يرفض
+> `POST /api/auth/login` الطلب بـ `503` ولا يكتب أي Cookies، وتُمسح أي Cookies قديمة عند فحص الجلسة —
+> لا توجد جلسة offline في الإنتاج ولا في بيئات التطوير.
 
 ⚠️ المتصفح **لا** يتصل مباشرة بالباك إند.
 

@@ -16,7 +16,11 @@ vi.mock("@/lib/api/backend-http", () => ({
 }));
 
 import { resetRefreshCoordinatorForTests } from "./refresh-coordinator";
-import { mayClearSessionAfter, refreshSession } from "./server";
+import {
+  mayClearSessionAfter,
+  refreshSession,
+  setAuthCookies,
+} from "./server";
 
 describe("Dashboard refresh transport", () => {
   beforeEach(() => {
@@ -93,5 +97,55 @@ describe("Dashboard refresh transport", () => {
     const result = await refreshSession();
     expect(result).toEqual({ ok: false, reason: "missing" });
     expect(mocks.backendJson).not.toHaveBeenCalled();
+  });
+});
+
+describe("setAuthCookies", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("writes access, refresh and CSRF cookies onto a response jar when given one", async () => {
+    const set = vi.fn();
+    const csrf = await setAuthCookies("access-1", "refresh-1", { cookies: { set } });
+
+    expect(typeof csrf).toBe("string");
+    expect(csrf.length).toBeGreaterThan(0);
+    expect(set).toHaveBeenCalledWith(
+      "baraq_access",
+      "access-1",
+      expect.objectContaining({ httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 1800 }),
+    );
+    expect(set).toHaveBeenCalledWith(
+      "baraq_refresh",
+      "refresh-1",
+      expect.objectContaining({ httpOnly: true, maxAge: 1209600 }),
+    );
+    expect(set).toHaveBeenCalledWith(
+      "baraq_csrf",
+      csrf,
+      expect.objectContaining({ httpOnly: false, maxAge: 1209600 }),
+    );
+    expect(mocks.setCookie).not.toHaveBeenCalled();
+  });
+
+  it("writes through the request cookie store when no response is given", async () => {
+    const csrf = await setAuthCookies("access-2", "refresh-2");
+
+    expect(mocks.setCookie).toHaveBeenCalledWith(
+      "baraq_access",
+      "access-2",
+      expect.objectContaining({ httpOnly: true, maxAge: 1800 }),
+    );
+    expect(mocks.setCookie).toHaveBeenCalledWith(
+      "baraq_refresh",
+      "refresh-2",
+      expect.objectContaining({ httpOnly: true, maxAge: 1209600 }),
+    );
+    expect(mocks.setCookie).toHaveBeenCalledWith(
+      "baraq_csrf",
+      csrf,
+      expect.objectContaining({ httpOnly: false, maxAge: 1209600 }),
+    );
   });
 });
