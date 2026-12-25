@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { useEffect, useId, useRef } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { useDictionary } from "@/lib/i18n/useDictionary";
@@ -19,6 +19,7 @@ export function Modal({
   title,
   onClose,
   closeLabel,
+  initialFocusRef,
   children
 }: {
   open: boolean;
@@ -26,6 +27,8 @@ export function Modal({
   onClose: () => void;
   /** Accessible name for the close button; defaults to the dictionary's close label. */
   closeLabel?: string;
+  /** Element focused when the dialog opens; defaults to the close button. */
+  initialFocusRef?: RefObject<HTMLElement | null>;
   children: ReactNode;
 }) {
   const dictionary = useDictionary();
@@ -41,7 +44,7 @@ export function Modal({
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
-    closeRef.current?.focus();
+    (initialFocusRef?.current ?? closeRef.current)?.focus();
     const handler = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         onCloseRef.current();
@@ -77,7 +80,7 @@ export function Modal({
       document.body.style.overflow = "";
       previous?.focus?.();
     };
-  }, [open]);
+  }, [open, initialFocusRef]);
 
   if (!open) return null;
 

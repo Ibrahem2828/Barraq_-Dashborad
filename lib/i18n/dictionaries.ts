@@ -793,6 +793,9 @@ const ar = {
   noClass: "بدون صف",
   dashboardRole: "دور في لوحة التحكم",
   noDashboardRole: "بدون دور (حساب تعلّم فقط)",
+  confirm: "تأكيد",
+  confirmTitle: "تأكيد الإجراء",
+  promptTitle: "إدخال قيمة",
 } as const;
 
 const en: Record<keyof typeof ar, string> = {
@@ -1588,6 +1591,9 @@ const en: Record<keyof typeof ar, string> = {
   noClass: "No class",
   dashboardRole: "Dashboard role",
   noDashboardRole: "No role (learning account only)",
+  confirm: "Confirm",
+  confirmTitle: "Confirm action",
+  promptTitle: "Enter a value",
 };
 
 export type Dictionary = typeof ar;

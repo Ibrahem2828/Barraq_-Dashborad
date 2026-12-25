@@ -5,6 +5,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useAdmin } from "@/components/providers/AdminProvider";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Field, TextInput } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { api } from "@/lib/api/client";
@@ -50,6 +51,7 @@ export function ClassAnnouncementsPanel({ classroom }: { classroom: AnyRecord })
   const [body, setBody] = useState("");
   const [pinned, setPinned] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<Announcement | null>(null);
 
   const load = useCallback(async () => {
     if (!publicId || !canView) return;
@@ -129,7 +131,7 @@ export function ClassAnnouncementsPanel({ classroom }: { classroom: AnyRecord })
   }
 
   async function remove(item: Announcement) {
-    if (!window.confirm(dictionary.deleteAnnouncementConfirm)) return;
+    setPendingDelete(null);
     setBusy(true);
     try {
       await api.delete(detailEndpoint(endpoints.admin.classAnnouncements, item.id));
@@ -254,7 +256,7 @@ export function ClassAnnouncementsPanel({ classroom }: { classroom: AnyRecord })
                     <Button size="sm" variant="ghost" disabled={busy} onClick={() => startEdit(item)}>
                       {dictionary.editRecord}
                     </Button>
-                    <Button size="sm" variant="ghost" disabled={busy} onClick={() => void remove(item)}>
+                    <Button size="sm" variant="ghost" disabled={busy} onClick={() => setPendingDelete(item)}>
                       {dictionary.deleteRecord}
                     </Button>
                   </div>
@@ -264,6 +266,17 @@ export function ClassAnnouncementsPanel({ classroom }: { classroom: AnyRecord })
           ))}
         </ul>
       )}
+      {pendingDelete ? (
+        <ConfirmDialog
+          open
+          message={dictionary.deleteAnnouncementConfirm}
+          confirmLabel={dictionary.deleteRecord}
+          tone="danger"
+          busy={busy}
+          onConfirm={() => void remove(pendingDelete)}
+          onCancel={() => setPendingDelete(null)}
+        />
+      ) : null}
     </section>
   );
 }

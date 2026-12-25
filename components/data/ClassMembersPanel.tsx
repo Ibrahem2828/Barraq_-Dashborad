@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Select } from "@/components/ui/Field";
 import { api } from "@/lib/api/client";
 import { classMemberActionEndpoint, classMembersEndpoint, endpoints } from "@/lib/api/endpoints";
@@ -52,6 +53,7 @@ export function ClassMembersPanel({ classroom }: { classroom: AnyRecord }) {
   const [siblings, setSiblings] = useState<ClassOption[]>([]);
   const [busy, setBusy] = useState<number | null>(null);
   const [target, setTarget] = useState<Record<number, string>>({});
+  const [pendingRemove, setPendingRemove] = useState<Member | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -90,7 +92,7 @@ export function ClassMembersPanel({ classroom }: { classroom: AnyRecord }) {
   }, [organization, publicId]);
 
   async function act(member: Member, action: "remove" | "transfer") {
-    if (action === "remove" && !window.confirm(dictionary.removeMemberConfirm)) return;
+    if (action === "remove") setPendingRemove(null);
     const targetClass = target[member.id];
     if (action === "transfer" && !targetClass) return;
 
@@ -155,7 +157,7 @@ export function ClassMembersPanel({ classroom }: { classroom: AnyRecord }) {
                           size="sm"
                           variant="danger"
                           disabled={!active || working}
-                          onClick={() => act(member, "remove")}
+                          onClick={() => setPendingRemove(member)}
                         >
                           {dictionary.removeMember}
                         </Button>
@@ -205,6 +207,17 @@ export function ClassMembersPanel({ classroom }: { classroom: AnyRecord }) {
           </table>
         </div>
       )}
+      {pendingRemove ? (
+        <ConfirmDialog
+          open
+          message={dictionary.removeMemberConfirm}
+          confirmLabel={dictionary.removeMember}
+          tone="danger"
+          busy={busy !== null}
+          onConfirm={() => void act(pendingRemove, "remove")}
+          onCancel={() => setPendingRemove(null)}
+        />
+      ) : null}
     </section>
   );
 }

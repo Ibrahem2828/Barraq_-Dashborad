@@ -918,6 +918,24 @@ select.control,
   font-size: var(--fs-2xs);
 }
 
+.confirm-dialog,
+.prompt-dialog {
+  display: grid;
+  gap: 12px;
+  min-width: min(22rem, 70vw);
+}
+
+.confirm-dialog p {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.7;
+  color: var(--text);
+}
+
+.prompt-dialog .field__error {
+  margin: 0;
+}
+
 .resource-form__actions {
   display: flex;
   justify-content: flex-end;
